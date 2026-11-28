@@ -170,10 +170,16 @@
   const SETTINGS_VERSION = 2; // 標準の速さを変えたときに上げる（古い保存値をリセット）
   // rate: 英語の読み上げ速度（1 = 標準）。幼児向けにゆっくりめ
   // voiceURI: 「おうちのかたへ」で選んだ英語の声（空ならおすすめを自動で選ぶ）
-  const defaults = { v: SETTINGS_VERSION, sound: true, cheer: true, voice: true, rate: 0.75, voiceURI: "", jaVoiceURI: "" };
+  // promise：遊び始める前の「やくそく」（#29）。gapMin 分 遊んでいなかったら、または その日はじめてなら出す
+  const DEFAULT_PROMISES = ["ギャーギャーしてませんか？", "おわりと言ったら おわれますか？"];
+  const defaults = { v: SETTINGS_VERSION, sound: true, cheer: true, voice: true, rate: 0.75, voiceURI: "", jaVoiceURI: "",
+    promise: { on: true, gapMin: 60, items: DEFAULT_PROMISES.slice() } };
   const stored = safeJSON(localStorage.getItem(SETTINGS_KEY));
   if (stored.v !== SETTINGS_VERSION) delete stored.rate;
   EG.settings = Object.assign({}, defaults, stored, { v: SETTINGS_VERSION });
+  EG.settings.promise = Object.assign({}, defaults.promise, EG.settings.promise);
+  if (!Array.isArray(EG.settings.promise.items)) EG.settings.promise.items = DEFAULT_PROMISES.slice();
+  EG.DEFAULT_PROMISES = DEFAULT_PROMISES;
   EG.saveSettings = () => safeSet(SETTINGS_KEY, JSON.stringify(EG.settings));
 
   function safeJSON(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }
@@ -224,7 +230,7 @@
   function pickVoice(lang) {
     if (lang === "ja") {
       const ja = voices.filter((v) => normLang(v).startsWith("ja"));
-      return ja.find((v) => QUALITY.test(v.name)) || ja[0] || null;
+      return ja.find((v) => v.voiceURI === EG.settings.jaVoiceURI) || ja.find((v) => QUALITY.test(v.name)) || ja[0] || null;
     }
     if (EG.settings.voiceURI) {
       const chosen = voices.find((v) => v.voiceURI === EG.settings.voiceURI);
@@ -431,11 +437,11 @@
     current() { return this.get(ss.get(K.current)); },
     select(id) { ss.set(K.current, id); changed("current"); },
     unselect() { ss.del(K.current); changed("current"); },
-    create({ name, icon, color }) {
+    create({ name, icon, color, call = "" }) {
       const all = this.all();
       const id = "p" + EG.randomId(10);
       const now = Date.now();
-      all[id] = { name: String(name).slice(0, 10), icon, color, createdAt: now, updatedAt: now };
+      all[id] = { name: String(name).slice(0, 10), icon, color, call, createdAt: now, updatedAt: now };
       putJ(K.profiles, all);
       migrateLegacyStars(id);
       changed("profiles"); dirty();
@@ -572,6 +578,41 @@
       }
     }
   });
+
+  // ---------- やくそく（#29）：こどもごとに「さいごに遊んだ時刻」をおぼえる ----------
+  const ACT_KEY = "eg.activity"; // { pid: { date: "2026-11-28", last: 時刻 } }（この端末だけ）
+  const today = () => { const d = new Date(); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+  /** こどもの呼びかた（例：たろうくん） */
+  EG.callName = (kid) => (kid ? kid.name + (kid.call || "") : "");
+  EG.promise = {
+    /** このこどもに やくそく を出すべきか（その日はじめて、または しばらく遊んでいない） */
+    needed(pid) {
+      const pr = EG.settings.promise;
+      if (!pr.on || !pr.items.filter((x) => x.trim()).length || !pid) return false;
+      const a = getJ(ACT_KEY)[pid];
+      if (!a || a.date !== today()) return true;
+      return Date.now() - (a.last || 0) > pr.gapMin * 60 * 1000;
+    },
+    /** 遊んでいる（タップした）ことを記録 */
+    touch(pid = curId()) {
+      if (!pid) return;
+      const all = getJ(ACT_KEY);
+      all[pid] = { date: today(), last: Date.now() };
+      putJ(ACT_KEY, all);
+    },
+  };
+  // タップするたびに（30秒に1回まで）記録。しばらく さわっていなかったら「だれが あそぶ？」→ やくそく から
+  let lastTouchSave = 0;
+  window.addEventListener("pointerdown", () => {
+    const pid = curId();
+    if (!pid) return;
+    if (EG.promise.needed(pid) && !EG.isHub && EG.settings.promise.on) {
+      EG.profiles.unselect();
+      location.href = EG.ROOT + "index.html";
+      return;
+    }
+    if (Date.now() - lastTouchSave > 30000) { lastTouchSave = Date.now(); EG.promise.touch(pid); }
+  }, true);
 
   // ---------- おとなロック（長押しで開く） ----------
   /**

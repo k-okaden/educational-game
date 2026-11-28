@@ -195,7 +195,7 @@
       b.innerHTML = `<span class="face"></span><b></b><small>⭐ ${EG.stars.get(null, p.id)}</small>`;
       b.querySelector(".face").textContent = p.icon;
       b.querySelector("b").textContent = p.name;
-      b.onclick = () => { EG.sfx.correct(); EG.profiles.select(p.id); setCat(""); route(); };
+      b.onclick = () => { EG.sfx.correct(); selectKid(p.id); };
       box.appendChild(b);
     });
     const add = document.createElement("button");
@@ -206,9 +206,63 @@
     fitKids();
   }
 
+  // ---------- やくそく（#29） ----------
+  /** こどもを選ぶ。その日はじめて／しばらく遊んでいなかったら、やくそく を出してから */
+  function selectKid(pid) {
+    EG.profiles.select(pid);
+    setCat("");
+    if (EG.promise.needed(pid)) showPromise(pid, route);
+    else { EG.promise.touch(pid); route(); }
+  }
+  let prState = null;
+  function showPromise(pid, done) {
+    const kid = EG.profiles.get(pid);
+    const items = EG.settings.promise.items.map((x) => x.trim()).filter(Boolean);
+    if (!kid || !items.length) { done(); return; }
+    prState = { kid, items, i: 0, done };
+    stack.length = 0;
+    show("promise");
+    $("pr-face").style.setProperty("--kc", kid.color);
+    $("pr-face").textContent = kid.icon;
+    $("pr-title").textContent = `${EG.callName(kid)}、やくそく できる？`;
+    renderPromise(true);
+  }
+  function renderPromise(first) {
+    const { kid, items, i } = prState;
+    $("pr-num").textContent = `やくそく ${i + 1}`;
+    $("pr-text").textContent = items[i];
+    const card = $("pr-card");
+    card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
+    EG.renderProgress($("pr-progress"), i, items.length);
+    $("pr-progress").style.display = items.length > 1 ? "" : "none";
+    EG.say((first ? `${EG.callName(kid)}、約束できる？ ` : "") + items[i], "ja", { speed: 1.25 });
+  }
+  $("pr-ok").onclick = () => {
+    if (!prState) return;
+    EG.sfx.correct();
+    prState.i++;
+    if (prState.i < prState.items.length) { renderPromise(false); return; }
+    const { kid, done } = prState;
+    prState = null;
+    EG.promise.touch(kid.id);
+    EG.sfx.cheer();
+    EG.confetti(80);
+    EG.say("ありがとう！ 遊ぼう！", "ja", { speed: 1.25 });
+    done();
+  };
+
   // ---------- ⑥ こどもを ふやす ----------
-  let pickIcon = ICONS[0], pickColor = COLORS[0];
+  let pickIcon = ICONS[0], pickColor = COLORS[0], pickCall = "";
+  $("kid-call").addEventListener("click", (e) => {
+    const b = e.target.closest("button[data-call]");
+    if (!b) return;
+    EG.sfx.tap();
+    pickCall = b.dataset.call;
+    $("kid-call").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+  });
   function resetKidForm() {
+    pickCall = "";
+    $("kid-call").querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.call === ""));
     pickIcon = ICONS[Math.floor(Math.random() * ICONS.length)];
     pickColor = COLORS[EG.profiles.list().length % COLORS.length];
     $("kid-name").value = "";
@@ -244,10 +298,10 @@
     const name = $("kid-name").value.trim();
     if (!name) { $("kid-err").textContent = "なまえを いれてね"; EG.sfx.wrong(); return; }
     const first = !EG.profiles.list().length;
-    const id = EG.profiles.create({ name, icon: pickIcon, color: pickColor });
+    const id = EG.profiles.create({ name, icon: pickIcon, color: pickColor, call: pickCall });
     EG.sfx.fanfare();
-    if (first) EG.profiles.select(id);
-    route();
+    if (first) selectKid(id);
+    else route();
   });
 
   // ---------- ⑦ ゲーム一覧 ----------
@@ -353,7 +407,45 @@
     $("a-cloud-main").hidden = on;
     if (on) renderQr();
   }
+  // やくそく の設定
+  function fillPromise() {
+    const pr = EG.settings.promise;
+    if ($("p-items").contains(document.activeElement)) return; // 入力中は作り直さない
+    $("p-on").checked = pr.on;
+    $("p-gap").value = String(pr.gapMin);
+    const box = $("p-items");
+    box.innerHTML = "";
+    pr.items.forEach((text, i) => {
+      const row = document.createElement("div");
+      row.className = "p-item";
+      row.innerHTML = `<input maxlength="40" /><button>けす</button>`;
+      const inp = row.querySelector("input");
+      inp.value = text;
+      inp.oninput = () => { pr.items[i] = inp.value; EG.saveSettings(); };
+      row.querySelector("button").onclick = () => { pr.items.splice(i, 1); EG.saveSettings(); fillPromise(); };
+      box.appendChild(row);
+    });
+  }
+  $("p-on").onchange = (e) => { EG.settings.promise.on = e.target.checked; EG.saveSettings(); };
+  $("p-gap").onchange = (e) => { EG.settings.promise.gapMin = +e.target.value; EG.saveSettings(); };
+  $("p-add").onclick = () => {
+    EG.settings.promise.items.push("");
+    EG.saveSettings(); fillPromise();
+    const ins = $("p-items").querySelectorAll("input"); ins[ins.length - 1].focus();
+  };
+  $("p-reset").onclick = () => {
+    if (!confirm("やくそくを はじめの 2つに もどしますか？")) return;
+    EG.settings.promise.items = EG.DEFAULT_PROMISES.slice(); EG.saveSettings(); fillPromise();
+  };
+  $("p-try").onclick = () => {
+    const kid = EG.profiles.current() || EG.profiles.list()[0];
+    if (!kid) { EG.toast("さきに こどもを つくってね"); return; }
+    EG.closeDialog(dlg);
+    showPromise(kid.id, route);
+  };
+
   function fillAdult() {
+    fillPromise();
     $("s-sound").checked = EG.settings.sound;
     $("s-cheer").checked = EG.settings.cheer;
     $("s-voice").checked = EG.settings.voice;
@@ -454,7 +546,14 @@
       const row = document.createElement("div");
       row.className = "a-kid";
       row.style.setProperty("--kc", p.color);
-      row.innerHTML = `<span class="ic"></span><span class="nm"></span><button class="rs">ほし0</button><button class="del">けす</button>`;
+      row.innerHTML = `<span class="ic eg-center"></span><span class="nm"></span><button class="cl"></button><button class="rs">ほし0</button><button class="del">けす</button>`;
+      const CALLS = ["", "くん", "ちゃん", "さん"];
+      row.querySelector(".cl").textContent = "よびかた：" + (p.call || "なし");
+      row.querySelector(".cl").onclick = () => {
+        const next = CALLS[(CALLS.indexOf(p.call || "") + 1) % CALLS.length];
+        EG.profiles.update(p.id, { call: next });
+        fillAdult();
+      };
       row.querySelector(".ic").textContent = p.icon;
       row.querySelector(".nm").textContent = `${p.name}　⭐${EG.stars.get(null, p.id)}`;
       row.querySelector(".rs").onclick = () => {

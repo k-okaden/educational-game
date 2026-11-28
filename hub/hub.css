@@ -179,3 +179,23 @@ dialog select { font: inherit; font-size: 17px; max-width: 60%; padding: 8px; bo
 /* さんすう・こくご のカード */
 .card.cat .emoji.sym { font-family: "Klee One", var(--font); }
 .hf-box { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: #eaf6fb; }
+
+/* やくそく */
+.promise { display: flex; flex-direction: column; align-items: center; gap: 18px; width: min(760px, 100%); margin: 0 auto; text-align: center; padding: 8px 0; }
+.pr-face { width: 120px; height: 120px; border-radius: 50%; background: var(--kc, #ddd); font-size: 66px; box-shadow: inset 0 0 0 7px #fff, var(--shadow); }
+.pr-title { margin: 0; font-size: 36px; }
+.pr-card { position: relative; width: 100%; background: #fff; border-radius: 32px; box-shadow: var(--shadow); padding: 34px 28px; animation: eg-pop .4s; }
+.pr-num { position: absolute; top: -18px; left: 50%; transform: translateX(-50%); background: var(--accent); color: #fff; border-radius: 999px; padding: 4px 18px; font-weight: 800; font-size: 20px; }
+.pr-text { margin: 0; font-size: 44px; font-weight: 800; line-height: 1.4; color: var(--ink); }
+.pr-ok { background: var(--good); color: #fff; font-size: 36px; min-height: 100px; padding: 14px 40px; }
+/* よびかた */
+.call-pick { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.call-pick .lbl { margin-right: 4px; }
+.call-pick button { min-width: 72px; min-height: 52px; border-radius: 999px; background: #fff; box-shadow: var(--shadow); font-size: 18px; font-weight: 700; }
+.call-pick button.on { background: var(--accent); color: #fff; }
+/* やくそく の設定 */
+.p-items { display: flex; flex-direction: column; gap: 8px; }
+.p-item { display: flex; gap: 8px; align-items: center; }
+.p-item input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 12px; border: 2px solid #eadfd5; -webkit-user-select: text; user-select: text; }
+.p-item button { min-height: 48px; padding: 6px 12px; border-radius: 12px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.08); color: #d63031; font-size: 15px; }
+.tabs button { font-size: 14px; }

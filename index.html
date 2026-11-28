@@ -80,6 +80,22 @@
     <div class="kids" id="kids"></div>
   </section>
 
+  <!-- ⑤' やくそく（その日はじめて／しばらく遊んでいなかったとき） -->
+  <section class="scr" id="scr-promise" hidden>
+    <div class="fitbox" data-fit>
+      <div class="promise">
+        <div class="pr-face eg-center" id="pr-face"></div>
+        <h2 class="pr-title" id="pr-title"></h2>
+        <div class="pr-card" id="pr-card">
+          <span class="pr-num" id="pr-num"></span>
+          <p class="pr-text" id="pr-text"></p>
+        </div>
+        <div class="eg-progress" id="pr-progress"></div>
+        <button class="eg-btn pr-ok" id="pr-ok">🤝 うん、やくそく！</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ⑥ こどもを ふやす -->
   <section class="scr" id="scr-newkid" hidden>
     <div class="topbar"><button class="eg-round-btn" data-back aria-label="もどる">⬅️</button><h2>なまえを おしえてね</h2><button class="eg-round-btn" id="newkid-gear" aria-label="おとなメニュー">⚙️</button></div>
@@ -88,6 +104,13 @@
         <div class="kf-left">
           <div class="kid-preview" id="kid-preview"><span></span></div>
           <input id="kid-name" class="kid-name" maxlength="8" placeholder="なまえ（ひらがな）" />
+          <div class="call-pick" id="kid-call" aria-label="よびかた">
+            <span class="lbl">よびかた</span>
+            <button type="button" data-call="" class="on">なし</button>
+            <button type="button" data-call="くん">くん</button>
+            <button type="button" data-call="ちゃん">ちゃん</button>
+            <button type="button" data-call="さん">さん</button>
+          </div>
           <p class="err" id="kid-err"></p>
           <button class="eg-btn primary" type="submit">できた！</button>
         </div>
@@ -121,6 +144,7 @@
       <button data-tab="sound" class="on">🔊 おと</button>
       <button data-tab="kids">👧 こども</button>
       <button data-tab="cloud">☁️ クラウド</button>
+      <button data-tab="promise">🤝 やくそく</button>
       <button data-tab="debug">🛠 デバッグ</button>
     </div>
 
@@ -189,6 +213,26 @@
             </div>
           </div>
         </div>
+      </div>
+    </div>
+
+    <div class="pane" data-pane="promise" data-fit hidden>
+      <div>
+        <label class="row">あそぶ まえに やくそくを だす <input type="checkbox" id="p-on" /></label>
+        <label class="row">しばらく あそんで いなかったら（ふん）
+          <select id="p-gap">
+            <option value="15">15ふん</option><option value="30">30ふん</option><option value="60">60ふん</option>
+            <option value="90">90ふん</option><option value="120">120ふん</option><option value="180">180ふん</option>
+          </select>
+        </label>
+        <p class="note">その日 はじめて あそぶとき と、上の じかん あそんで いなかったとき に、こどもを えらんだ あとで でます。</p>
+        <p class="lbl2">やくそく</p>
+        <div id="p-items" class="p-items"></div>
+        <div class="row2">
+          <button class="eg-btn sub" id="p-add">＋ やくそくを ふやす</button>
+          <button class="eg-btn sub" id="p-try">▶ ためしに だす</button>
+        </div>
+        <button class="eg-btn sub wide" id="p-reset">はじめの やくそくに もどす</button>
       </div>
     </div>
 
