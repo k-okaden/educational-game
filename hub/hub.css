@@ -175,3 +175,7 @@ dialog select { font: inherit; font-size: 17px; max-width: 60%; padding: 8px; bo
   top: calc(max(8px, env(safe-area-inset-top)) + var(--btn) + 4px);
   font-size: 11px; color: var(--ink-soft); opacity: .75; letter-spacing: .02em;
 }
+
+/* さんすう・こくご のカード */
+.card.cat .emoji.sym { font-family: "Klee One", var(--font); }
+.hf-box { margin-top: 10px; padding: 10px 12px; border-radius: 16px; background: #eaf6fb; }

@@ -12,6 +12,7 @@
    * 出題の設定。レベルを増やしたいときはここに足すだけ。
    *  gen()   : { a, b, answer } を返す
    *  hint    : "always" ならブロックをいつも見せる / "button" ならヒントボタンで見せる
+   *            / "deal" はブロックとおさらは見せて、くばるのは「くばる」ボタンを押したとき（わりざん）
    *  max     : 答えの選択肢の上限
    * レベルどうしで出る数が重ならないように下限も決める（#16）
    */
@@ -45,8 +46,8 @@
     div: {
       title: "わりざん", sym: "÷", word: "divided by", lead: "おなじ かずずつ わけると？",
       levels: [
-        { label: "10まで", icon: "🍪🍽", hint: "always", max: 10, gen: () => genDiv(2, 10, 5) },
-        { label: "20まで", icon: "🍪🍽🍽", hint: "always", max: 12, gen: () => genDiv(11, 20, 5) },
+        { label: "10まで", icon: "🍪🍽", hint: "deal", max: 10, gen: () => genDiv(2, 10, 5) },
+        { label: "20まで", icon: "🍪🍽🍽", hint: "deal", max: 12, gen: () => genDiv(11, 20, 5) },
         { label: "100まで", icon: "💯", hint: "button", max: 12, gen: () => genDiv(21, 100, 10) },
       ],
     },
@@ -148,6 +149,15 @@
       hb.className = "eg-btn hint-btn";
       hb.textContent = "💡 ヒント";
       hb.onclick = () => { EG.sfx.tap(); stageBox.classList.remove("eg-hidden"); hb.remove(); view.reveal?.(); };
+      stageBox.after(hb);
+      view.cleanup = () => hb.remove();
+    } else if (level.hint === "deal") {
+      // わりざん：ブロックの山と空のおさらだけ見せる。くばるのは ボタンを押したときだけ（#19）
+      stageBox.classList.remove("eg-hidden");
+      const hb = document.createElement("button");
+      hb.className = "eg-btn hint-btn deal";
+      hb.textContent = "🍪 くばる";
+      hb.onclick = () => { EG.sfx.tap(); hb.remove(); view.reveal?.(); };
       stageBox.after(hb);
       view.cleanup = () => hb.remove();
     } else {
@@ -376,7 +386,7 @@
         }
       })());
       return {
-        reveal() { timer = setTimeout(deal, 800); },
+        reveal() { timer = setTimeout(deal, 150); },
         async celebrate() {
           clearTimeout(timer);
           await deal();

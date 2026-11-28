@@ -19,7 +19,12 @@
   // ---------- 1画面に収める（スクロールしない） ----------
   document.querySelectorAll("[data-fit]").forEach((el) => EG.fit(el, { fill: true }));
   const fitKids = EG.gridFit(document.getElementById("kids"), () => EG.profiles.list().length + 1, { gap: 24, ratio: 1.3, max: 240 });
-  const fitGames = EG.gridFit(document.getElementById("grid"), () => window.EG_GAMES.filter((g) => !g.hidden).length, { gap: 24, ratio: 1, max: 300 });
+  // いま開いている メニュー（さんすう／こくご）。アプリを開いたときは えらぶ画面から（sessionStorage）
+  const CAT_KEY = "eg.cat";
+  const getCat = () => { try { return sessionStorage.getItem(CAT_KEY) || ""; } catch { return ""; } };
+  const setCat = (c) => { try { c ? sessionStorage.setItem(CAT_KEY, c) : sessionStorage.removeItem(CAT_KEY); } catch { /* noop */ } };
+  const gamesIn = (cat) => window.EG_GAMES.filter((g) => !g.hidden && (g.category || "sansu") === cat);
+  const fitGames = EG.gridFit(document.getElementById("grid"), () => (getCat() ? gamesIn(getCat()).length : window.EG_CATEGORIES.length), { gap: 24, ratio: 1, max: 300 });
 
   // ---------- 画面の切りかえ ----------
   let cur = "";
@@ -190,7 +195,7 @@
       b.innerHTML = `<span class="face"></span><b></b><small>⭐ ${EG.stars.get(null, p.id)}</small>`;
       b.querySelector(".face").textContent = p.icon;
       b.querySelector("b").textContent = p.name;
-      b.onclick = () => { EG.sfx.correct(); EG.profiles.select(p.id); route(); };
+      b.onclick = () => { EG.sfx.correct(); EG.profiles.select(p.id); setCat(""); route(); };
       box.appendChild(b);
     });
     const add = document.createElement("button");
@@ -255,11 +260,24 @@
     chip.querySelector(".ic").textContent = kid.icon;
     chip.querySelector(".nm").textContent = kid.name;
     grid.innerHTML = "";
-    window.EG_GAMES.filter((g) => !g.hidden).forEach((g, i) => {
+    const cat = getCat();
+    const catDef = window.EG_CATEGORIES.find((c) => c.id === cat);
+    $("hub-name").textContent = catDef ? catDef.title : "あそびのひろば";
+    $("cat-back").hidden = !catDef;
+    $("kid-chip").hidden = !!catDef;
+    // さいしょは さんすう・こくご の2まい。えらぶと そのゲーム一覧
+    const items = catDef ? gamesIn(cat) : window.EG_CATEGORIES.map((c) => Object.assign({ isCat: true }, c));
+    items.forEach((g, i) => {
       const a = document.createElement("a");
-      a.className = "card";
-      a.href = g.href;
-      a.dataset.id = g.id;
+      a.className = "card" + (g.isCat ? " cat" : "");
+      if (g.isCat) {
+        a.href = "#";
+        a.dataset.cat = g.id;
+        a.addEventListener("click", (e) => { e.preventDefault(); setCat(g.id); renderGames(); });
+      } else {
+        a.href = g.href;
+        a.dataset.id = g.id;
+      }
       a.style.setProperty("--c", g.color);
       a.style.animationDelay = i * 70 + "ms";
       a.innerHTML = `<span class="mystars"></span><span class="emoji"></span><span class="t"></span><span class="s"></span>`;
@@ -277,13 +295,15 @@
   }
   function updateStars() {
     grid.querySelectorAll(".card").forEach((a) => {
-      const n = EG.stars.get(a.dataset.id), el = a.querySelector(".mystars");
+      const n = a.dataset.cat ? gamesIn(a.dataset.cat).reduce((sum, g) => sum + EG.stars.get(g.id), 0) : EG.stars.get(a.dataset.id);
+      const el = a.querySelector(".mystars");
       el.textContent = n ? "⭐" + n : "";
       el.style.display = n ? "" : "none";
     });
     $("total").querySelector("b").textContent = EG.stars.get();
   }
-  $("kid-chip").onclick = () => { EG.sfx.tap(); EG.profiles.unselect(); route(); };
+  $("kid-chip").onclick = () => { EG.sfx.tap(); EG.profiles.unselect(); setCat(""); route(); };
+  $("cat-back").onclick = () => { EG.sfx.tap(); setCat(""); renderGames(); };
 
   function updateSyncDot() {
     const dot = $("sync-dot");
@@ -347,6 +367,12 @@
   // おと・こえ
   async function fillVoices() {
     await EG.voicesReady;
+    const js = $("s-javoice");
+    js.innerHTML = "";
+    js.add(new Option("おすすめ（じどう）", ""));
+    EG.japaneseVoices().forEach((v) => js.add(new Option(v.name, v.voiceURI)));
+    js.value = EG.settings.jaVoiceURI || "";
+    if (js.value !== (EG.settings.jaVoiceURI || "")) js.value = "";
     const sel = $("s-voiceuri");
     sel.innerHTML = "";
     sel.add(new Option("おすすめ（じどう）", ""));
@@ -357,13 +383,69 @@
   const SAMPLE = "one, two, three. Three plus two equals five!";
   $("s-voiceuri").onchange = (e) => { EG.settings.voiceURI = e.target.value; EG.saveSettings(); EG.say(SAMPLE); };
   $("s-test").onclick = () => EG.say(SAMPLE);
+  $("s-javoice").onchange = (e) => { EG.settings.jaVoiceURI = e.target.value; EG.saveSettings(); sayJa("こんにちは。ホオジロザメを釣ったよ！"); };
+  function sayJa(text) {
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "ja-JP";
+      const v = EG.japaneseVoices().find((x) => x.voiceURI === EG.settings.jaVoiceURI) || EG.japaneseVoices()[0];
+      if (v) u.voice = v;
+      speechSynthesis.speak(u);
+    } catch { /* noop */ }
+  }
   $("s-sound").onchange = (e) => { EG.settings.sound = e.target.checked; EG.saveSettings(); };
   $("s-cheer").onchange = (e) => { EG.settings.cheer = e.target.checked; EG.saveSettings(); if (e.target.checked) EG.sfx.cheer(); };
   $("s-voice").onchange = (e) => { EG.settings.voice = e.target.checked; EG.saveSettings(); };
   $("s-rate").onchange = (e) => { EG.settings.rate = +e.target.value; EG.saveSettings(); EG.say("one, two, three"); };
 
+  // ---- ひらがなつり（もとの アプリ）の きろくを ひきつぐ ----
+  // もとの公開先（k-okaden.github.io/hiragana-fishing/）は同じドメインなので、同じ端末なら記録が読める
+  const HF_KEY = "hiragana-tsuri-v3", HF_DONE = "eg.hfMigrated";
+  function hfOldPlayers() {
+    try {
+      if (localStorage.getItem(HF_DONE)) return [];
+      const o = JSON.parse(localStorage.getItem(HF_KEY) || "null");
+      return o && Array.isArray(o.players) ? o.players.filter((p) => p && p.name && p.state) : [];
+    } catch { return []; }
+  }
+  function hfMerge(a, b) {
+    const out = { caught: Object.assign({}, a && a.caught), progress: JSON.parse(JSON.stringify((a && a.progress) || {})), mode: (a && a.mode) || (b && b.mode), rows: (a && a.rows) || (b && b.rows) };
+    for (const [id, n] of Object.entries((b && b.caught) || {})) out.caught[id] = Math.max(out.caught[id] || 0, n);
+    for (const [ch, p] of Object.entries((b && b.progress) || {})) { out.progress[ch] = Object.assign({}, out.progress[ch]); for (const [m, v] of Object.entries(p || {})) if (v) out.progress[ch][m] = v; }
+    return out;
+  }
+  function migrateHiragana() {
+    const olds = hfOldPlayers();
+    let moved = 0;
+    for (const op of olds) {
+      let kid = EG.profiles.list().find((k) => k.name === op.name);
+      if (!kid) {
+        const list = EG.profiles.list();
+        const ans = prompt(`ひらがなつり の「${op.name}」の きろくを だれに ひきつぐ？ ばんごうを いれてね\n` +
+          list.map((k, i) => `${i + 1}: ${k.name}`).join("\n") + `\n0: 「${op.name}」を あたらしく つくる\n（からっぽ: ひきつがない）`);
+        if (ans === null || ans.trim() === "") continue;
+        const n = parseInt(ans, 10);
+        if (n === 0) kid = EG.profiles.get(EG.profiles.create({ name: op.name, icon: "🐟", color: "#2f97b8" }));
+        else if (list[n - 1]) kid = list[n - 1];
+        else continue;
+      }
+      const cur = EG.save.all("hiragana-fishing", kid.id).sort((x, y) => y.t - x.t)[0];
+      const merged = hfMerge(cur && cur.d, op.state);
+      EG.save.set("hiragana-fishing", merged, kid.id);
+      const before = Object.keys((cur && cur.d && cur.d.caught) || {}).length, after = Object.keys(merged.caught).length;
+      if (after > before) EG.stars.add("hiragana-fishing", after - before, kid.id); // ずかんに ふえたぶん ほしを ふやす
+      moved++;
+    }
+    try { localStorage.setItem(HF_DONE, String(Date.now())); } catch { /* noop */ }
+    EG.toast(moved ? `${moved}にんぶん ひきつぎました` : "ひきつぐ きろくは ありませんでした");
+    fillAdult();
+  }
+  $("a-hf").onclick = () => { EG.sfx.tap(); migrateHiragana(); };
+
   // こども
   function fillKids() {
+    $("a-hf-box").hidden = !hfOldPlayers().length;
     const box = $("a-kids");
     box.innerHTML = "";
     const list = EG.profiles.list();

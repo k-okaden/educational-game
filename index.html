@@ -104,9 +104,10 @@
   <!-- ⑦ ゲーム一覧 -->
   <section class="scr" id="scr-games" hidden>
     <div class="hub-top">
-      <button class="kid-chip" id="kid-chip" aria-label="こどもを かえる"><span class="ic"></span><span class="nm"></span></button>
+      <button class="eg-round-btn" id="cat-back" aria-label="もどる" hidden>⬅️</button>
+      <button class="kid-chip" id="kid-chip" aria-label="こどもを かえる"><span class="ic eg-center"></span><span class="nm"></span></button>
       <div class="eg-stars" id="total">⭐<b>0</b></div>
-      <h1 class="hub-name">あそびのひろば</h1>
+      <h1 class="hub-name" id="hub-name">あそびのひろば</h1>
       <span class="sync-dot" id="sync-dot" title=""></span>
       <button class="eg-round-btn" id="games-gear" aria-label="おとなメニュー">⚙️</button>
     </div>
@@ -129,6 +130,7 @@
         <label class="row">かんせい（せいかいで「わーっ」） <input type="checkbox" id="s-cheer" /></label>
         <label class="row">よみあげ（えいご） <input type="checkbox" id="s-voice" /></label>
         <label class="row">えいごの こえ <select id="s-voiceuri"></select></label>
+        <label class="row">にほんごの こえ（ひらがなつり） <select id="s-javoice"></select></label>
         <label class="row">よみあげの はやさ <span class="rate-wrap">🐢 <input type="range" id="s-rate" min="0.5" max="1.1" step="0.05" /> 🐇</span></label>
         <button class="eg-btn sub wide" id="s-test">▶ ためしに きく</button>
         <details class="note-box"><summary>こえが にほんごっぽい とき</summary>
@@ -142,6 +144,10 @@
     <div class="pane" data-pane="kids" data-fit hidden>
       <div>
         <div id="a-kids" class="a-kids"></div>
+        <div id="a-hf-box" class="hf-box" hidden>
+          <p class="note">この たんまつに、まえの「ひらがなつり」の きろくが あります。</p>
+          <button class="eg-btn sub wide" id="a-hf">🎣 ひらがなつり の きろくを ひきつぐ</button>
+        </div>
         <div class="row2">
           <button class="eg-btn sub" id="a-addkid">＋ こどもを ふやす</button>
           <button class="eg-btn sub" id="a-reset-all">ほしを ぜんいん 0に</button>

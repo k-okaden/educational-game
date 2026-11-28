@@ -9,9 +9,16 @@
  *   symbol  : 絵文字のかわりに大きな白い文字を出す（"+" など）
  *   color   : カードの色
  *   href    : ゲームのURL（このファイルからではなく、トップの index.html からの相対パス）
+ *   category: どのメニューに入れるか（"sansu" さんすう ／ "kokugo" こくご。EG_CATEGORIES の id）
  *   tags    : 分類（"かず" "えいご" など。将来の絞り込み用）
  *   hidden  : true にすると一覧に出ない（作りかけのとき用）
  */
+/* さいしょのメニュー（さんすう・こくご）。ふやすときは ここに足して、ゲームの category に id を書く */
+window.EG_CATEGORIES = [
+  { id: "sansu", title: "さんすう", sub: "かず・けいさん", emoji: "🔢", color: "#4f8ff7" },
+  { id: "kokugo", title: "こくご", sub: "ひらがな", symbol: "あ", color: "#ff6fa5" },
+];
+
 window.EG_GAMES = [
   {
     id: "counting",
@@ -20,6 +27,7 @@ window.EG_GAMES = [
     emoji: "🧱",
     color: "#4f8ff7",
     href: "games/counting/index.html",
+    category: "sansu",
     tags: ["かず", "えいご"],
   },
   {
@@ -29,6 +37,7 @@ window.EG_GAMES = [
     symbol: "+",
     color: "#ff9f43",
     href: "games/math-blocks/index.html?op=add",
+    category: "sansu",
     tags: ["かず", "けいさん"],
   },
   {
@@ -38,6 +47,7 @@ window.EG_GAMES = [
     symbol: "−",
     color: "#2ecc71",
     href: "games/math-blocks/index.html?op=sub",
+    category: "sansu",
     tags: ["かず", "けいさん"],
   },
   {
@@ -47,6 +57,7 @@ window.EG_GAMES = [
     symbol: "×",
     color: "#a66cff",
     href: "games/math-blocks/index.html?op=mul",
+    category: "sansu",
     tags: ["かず", "けいさん"],
   },
   {
@@ -56,6 +67,17 @@ window.EG_GAMES = [
     symbol: "÷",
     color: "#1abc9c",
     href: "games/math-blocks/index.html?op=div",
+    category: "sansu",
     tags: ["かず", "けいさん"],
+  },
+  {
+    id: "hiragana-fishing",
+    title: "ひらがなつり",
+    sub: "かいて つろう",
+    emoji: "🎣",
+    color: "#2f97b8",
+    href: "games/hiragana-fishing/index.html",
+    category: "kokugo",
+    tags: ["ひらがな", "かく"],
   },
 ];

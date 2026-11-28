@@ -170,7 +170,7 @@
   const SETTINGS_VERSION = 2; // 標準の速さを変えたときに上げる（古い保存値をリセット）
   // rate: 英語の読み上げ速度（1 = 標準）。幼児向けにゆっくりめ
   // voiceURI: 「おうちのかたへ」で選んだ英語の声（空ならおすすめを自動で選ぶ）
-  const defaults = { v: SETTINGS_VERSION, sound: true, cheer: true, voice: true, rate: 0.75, voiceURI: "" };
+  const defaults = { v: SETTINGS_VERSION, sound: true, cheer: true, voice: true, rate: 0.75, voiceURI: "", jaVoiceURI: "" };
   const stored = safeJSON(localStorage.getItem(SETTINGS_KEY));
   if (stored.v !== SETTINGS_VERSION) delete stored.rate;
   EG.settings = Object.assign({}, defaults, stored, { v: SETTINGS_VERSION });
@@ -211,6 +211,11 @@
     if (NOVELTY.test(v.name)) s -= 100;
     return s;
   }
+  /** 日本語の声の一覧（よい順）。ひらがなつり などで使う */
+  EG.japaneseVoices = () =>
+    loadVoices().filter((v) => normLang(v).startsWith("ja"))
+      .sort((a, b) => (QUALITY.test(b.name) ? 10 : 0) + (/kyoko|otoya|o-ren|hattori/i.test(b.name) ? 3 : 0) - (QUALITY.test(a.name) ? 10 : 0) - (/kyoko|otoya|o-ren|hattori/i.test(a.name) ? 3 : 0));
+
   /** 英語の声の一覧（よい順） */
   EG.englishVoices = () =>
     loadVoices().filter((v) => normLang(v).startsWith("en") && scoreEnVoice(v) > -50)
@@ -487,8 +492,7 @@
       const a = this.all(pid);
       return gameId ? a[gameId] || 0 : Object.values(a).reduce((x, y) => x + y, 0);
     },
-    add(gameId, n = 1) {
-      const pid = curId();
+    add(gameId, n = 1, pid = curId()) {
       if (!pid) return 0;
       const { L, P } = localOf(pid);
       P.stars[gameId] = (P.stars[gameId] || 0) + n;
@@ -532,13 +536,19 @@
       const best = !a ? b : !b ? a : (b.t > a.t ? b : a);
       return best ? best.d : null;
     },
-    set(gameId, data) {
-      const pid = curId();
+    set(gameId, data, pid = curId()) {
       if (!pid) return;
       const { L, P } = localOf(pid);
       P.games[gameId] = { d: data, t: Date.now() };
       putJ(K.local, L);
       dirty();
+    },
+    /** この端末の記録と ほかの端末の記録の両方（ゲーム側で まぜたいとき）: [{ d, t }, ...] */
+    all(gameId, pid = curId()) {
+      if (!pid) return [];
+      const a = (getJ(K.local).profiles || {})[pid]?.games?.[gameId];
+      const b = getJ(K.remote)[pid]?.games?.[gameId];
+      return [a, b].filter(Boolean);
     },
   };
 

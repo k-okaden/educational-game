@@ -29,6 +29,7 @@
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
 
 html, body {
   margin: 0;
@@ -248,6 +249,7 @@ button {
 .eg-play > .eg-word, .eg-play > #word { grid-area: word; }
 .eg-play > .eg-choices, .eg-play > #choices { grid-area: choices; }
 .eg-play > .hint-btn { grid-area: stage; place-self: center; }
+.eg-play > .hint-btn.deal { grid-area: word; place-self: center; z-index: 2; }
 @media (min-aspect-ratio: 5/4) {
   .eg-play {
     grid-template-columns: minmax(0, 1fr) auto;
