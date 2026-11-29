@@ -554,15 +554,8 @@ function pickVoice() {
   renderVoices();
 }
 try { speechSynthesis.onvoiceschanged = pickVoice; } catch {}
-function say(text) {
-  if (!EG.settings.voice) return;
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'ja-JP'; u.rate = .95; u.pitch = 1.05; if (jaVoice) u.voice = jaVoice;
-    speechSynthesis.speak(u);
-  } catch {}
-}
+// 読み上げは あそびのひろば の共通の仕組み（Azure の自然な声が設定されていれば それ、なければ端末の声）
+function say(text) { EG.say(text, 'ja', { speed: .95 / EG.settings.rate }); }
 const toKata = s => s.replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
 // a single letter inside a sentence: "か、という字" reads clearly; を is taught as くっつきの「を」
 const letterWord = ch => ch === 'を' ? 'くっつきの、を' : `${ch}、`;

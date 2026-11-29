@@ -404,9 +404,57 @@
   /** クラウドのタブの中で「QR を見せる画面」と「ふつうの画面」を切りかえる */
   function showQrView(on) {
     $("a-qr-box").hidden = !on;
+    $("a-tts-box").hidden = true;
     $("a-cloud-main").hidden = on;
     if (on) renderQr();
   }
+  // ---- 自然な読み上げ（Azure、#35） ----
+  function showTtsView(on) {
+    $("a-tts-box").hidden = !on;
+    $("a-qr-box").hidden = true;
+    $("a-cloud-main").hidden = on;
+    if (!on) return;
+    const c = EG.tts.conf();
+    $("t-key").value = c.key || "";
+    $("t-region").value = c.region || "japaneast";
+    const fill = (sel, list, val) => { sel.innerHTML = ""; list.forEach(([v, label]) => sel.add(new Option(label + "  " + v, v))); sel.value = val || list[0][0]; };
+    fill($("t-ja"), EG.tts.JA_VOICES, c.jaVoice);
+    fill($("t-en"), EG.tts.EN_VOICES, c.enVoice);
+    $("t-enon").checked = c.en !== false;
+    $("t-names").checked = !!c.names;
+    $("t-msg").textContent = EG.tts.lastError ? "前回のエラー：" + EG.tts.lastError : ""; $("t-msg").style.color = "";
+  }
+  const ttsForm = () => ({
+    key: $("t-key").value.trim(), region: ($("t-region").value.trim() || "japaneast").toLowerCase(),
+    jaVoice: $("t-ja").value, enVoice: $("t-en").value, en: $("t-enon").checked, names: $("t-names").checked,
+  });
+  async function ttsTest(lang) {
+    const c = ttsForm();
+    if (!c.key) { $("t-msg").textContent = "キーを入力してください"; return; }
+    $("t-msg").textContent = "読み上げています…"; $("t-msg").style.color = "";
+    try {
+      EG.tts.stop();
+      await EG.tts.speak(lang === "ja" ? "こんにちは。ホオジロザメを釣ったよ！" : "Three plus two equals five!", lang, lang === "ja" ? 0.95 : EG.settings.rate, c);
+      $("t-msg").textContent = "読み上げできました。よければ「保存」を押してください。"; $("t-msg").style.color = "var(--good)";
+    } catch (e) { $("t-msg").textContent = e.message; }
+  }
+  $("a-tts").onclick = () => { EG.sfx.tap(); showTtsView(true); };
+  $("t-back").onclick = () => { EG.sfx.tap(); showTtsView(false); };
+  $("t-test-ja").onclick = () => ttsTest("ja");
+  $("t-test-en").onclick = () => ttsTest("en");
+  $("t-save").onclick = async (e) => {
+    const c = ttsForm();
+    if (!c.key) { $("t-msg").textContent = "キーを入力してください"; return; }
+    const btn = e.currentTarget; btn.disabled = true;
+    try { await EG.cloud.setTts(c); EG.toast("読み上げの設定を保存しました"); showTtsView(false); fillCloud(); }
+    catch (err) { $("t-msg").textContent = err.message; }
+    finally { btn.disabled = false; }
+  };
+  $("t-del").onclick = async () => {
+    if (!confirm("自然な読み上げ（Azure）の設定を削除しますか？\n（すべての端末で端末の声に戻ります）")) return;
+    try { await EG.cloud.setTts(null); EG.toast("削除しました"); showTtsView(false); fillCloud(); }
+    catch (err) { $("t-msg").textContent = err.message; }
+  };
   // やくそく の設定
   function fillPromise() {
     const pr = EG.settings.promise;
@@ -585,6 +633,7 @@
     $("a-cloud-info").append(
       `Firebase：${s.projectId}`, document.createElement("br"),
       `この端末：${s.deviceName}`, document.createElement("br"),
+      `自然な読み上げ：${EG.tts.conf().key ? "オン（Azure）" : "オフ（端末の声）"}`, document.createElement("br"),
       `最後の同期：${s.busy ? "同期中…" : fmtTime(s.lastSync)}`
     );
     $("a-cloud-err").textContent = s.error;
@@ -658,7 +707,40 @@
   });
 
   // デバッグ
+  // ---- オフラインで遊ぶ（#36） ----
+  async function fillOffline() {
+    const ok = EG.offline.supported();
+    $("o-on").disabled = !ok;
+    if (!ok) { $("o-status").textContent = "この開き方（ファイルを直接開いている など）では使えません。"; return; }
+    const on = await EG.offline.isOn();
+    $("o-on").checked = on;
+    const net = navigator.onLine === false ? "いまはオフラインです。" : "いまはオンラインです。";
+    if (!on) { $("o-status").textContent = net + " オフラインの準備：オフ"; return; }
+    const c = await EG.offline.savedCount();
+    $("o-status").textContent = `${net} オフラインの準備：オン（保存済み ${c.saved}/${c.total}、v${self.EG_VERSION || "?"}）`;
+  }
+  $("o-on").onchange = async (e) => {
+    const box = e.currentTarget;
+    if (box.checked) {
+      box.disabled = true;
+      $("o-barbox").hidden = false; $("o-bar").style.width = "0";
+      try {
+        await EG.offline.enable((n, total) => { $("o-bar").style.width = Math.round(n / total * 100) + "%"; $("o-status").textContent = `保存しています… ${n}/${total}`; });
+        EG.toast("オフラインで遊べるようになりました");
+      } catch (err) { box.checked = false; await EG.offline.disable(); $("o-status").textContent = "保存できませんでした：" + err.message; }
+      finally { box.disabled = false; $("o-barbox").hidden = true; }
+      if (box.checked) fillOffline();
+    } else {
+      if (!confirm("オフラインの準備をオフにして、保存したファイルを削除しますか？")) { box.checked = true; return; }
+      await EG.offline.disable(); EG.toast("オフにしました"); fillOffline();
+    }
+  };
+  window.addEventListener("online", () => { if (isOpen()) fillOffline(); });
+  window.addEventListener("offline", () => { if (isOpen()) fillOffline(); });
+
   async function fillDebug() {
+    fillOffline();
+    EG.offline.supported() && EG.offline.list().then((l) => { $("o-size").textContent = (l.bytes / 1024 / 1024).toFixed(1); }).catch(() => {});
     const kid = EG.profiles.current();
     const c = EG.cloud ? EG.cloud.debug() : {};
     let persisted = "—";

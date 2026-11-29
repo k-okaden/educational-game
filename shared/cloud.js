@@ -20,6 +20,7 @@
  *     deleted       : { pid: 時刻 }   消したこども
  *     resets        : { pid: 時刻 }   ほしを 0 にした時刻
  *     wipedAt       : クラウドのデータをぜんぶ消した時刻
+ *     tts           : 自然な読み上げ（Azure）の設定 { key, region, jaVoice, enVoice, en, names }（#35）
  *   households/{hid}/devices/{deviceId}
  *     profiles      : { pid: { stars: { gameId: n }, games: { gameId: { d, t } } } }   その端末で遊んだぶん
  *     updatedAt
@@ -197,6 +198,17 @@
     if (!doc || !doc.members || !doc.members[st.uid]) return kicked();
     const now = Date.now();
 
+    // 0) オフライン中に「星を0にする」をしていたら、いま送る（#36）
+    if (st.pendingResets && Object.keys(st.pendingResets).length) {
+      const pr = st.pendingResets;
+      await fs("PATCH", "", { body: { fields: { resets: enc(pr) } }, mask: Object.keys(pr).map((id) => "resets." + id) });
+      doc.resets = Object.assign({}, doc.resets, pr);
+      st.pendingResets = {};
+      save();
+    }
+    // 読み上げ（Azure）の設定を この端末に写す
+    EG.tts.setLocal(doc.tts && doc.tts.key ? doc.tts : null);
+
     // 1) ほかの端末で「クラウドのデータをぜんぶ消す」が押されていた → この端末のこども・記録も消す
     const wipedAt = doc.wipedAt || 0;
     if (wipedAt > (seen.wipedAt || 0)) {
@@ -266,6 +278,7 @@
 
   /** この端末が おうちから外された → 記録はゲストとして端末に残す */
   function kicked() {
+    EG.tts.setLocal(null);
     st = { deviceId: st.deviceId, deviceName: st.deviceName };
     save();
     devices = [];
@@ -399,20 +412,37 @@
   async function onReset(pids) {
     if (!st.uid || !st.joined) return;
     const now = Date.now();
+    st.seen = st.seen || { resets: {}, wipedAt: 0 };
+    pids.forEach((id) => (st.seen.resets[id] = now));
+    save();
     try {
       await fs("PATCH", "", {
         body: { fields: { resets: enc(Object.fromEntries(pids.map((id) => [id, now]))) } },
         mask: pids.map((id) => "resets." + id),
       });
-      st.seen = st.seen || { resets: {}, wipedAt: 0 };
-      pids.forEach((id) => (st.seen.resets[id] = now));
+    } catch (e) {
+      // オフラインなど：おぼえておいて、つながったときに送る（#36）
+      st.pendingResets = Object.assign({}, st.pendingResets, Object.fromEntries(pids.map((id) => [id, now])));
       save();
-    } catch (e) { error = e.message; emit(); }
+      error = e.message; emit();
+      return;
+    }
     syncSoon(200);
   }
 
+  /** 自然な読み上げ（Azure）の設定を「おうち」に保存（null で削除） */
+  async function setTts(conf) {
+    if (conf && conf.key) {
+      await fs("PATCH", "", { body: { fields: { tts: enc(conf) } }, mask: ["tts"] });
+    } else {
+      await fs("PATCH", "", { body: { fields: {} }, mask: ["tts"] });
+    }
+    EG.tts.setLocal(conf);
+    emit();
+  }
+
   EG.cloud = {
-    parseConfig, parseQr, createHousehold, join, joinWithQr, regenerate, removeDevice, renameDevice, leave, wipeCloud, syncNow, qrPayload,
+    parseConfig, parseQr, createHousehold, join, joinWithQr, regenerate, removeDevice, renameDevice, leave, wipeCloud, syncNow, qrPayload, setTts,
     isLoggedIn: () => !!(st.uid && st.joined),
     devices: () => devices.slice(),
     state: () => ({

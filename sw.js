@@ -1,29 +1,56 @@
 /*
- * オフライン用サービスワーカー
- *  - ネットにつながっているときは、いつも最新版を取りにいく（ネットワーク優先）
- *  - つながらないとき（オフライン・3秒以上かかるとき）は、端末に保存した版を使う
- *  - ファイル一覧を書かなくていいので、ゲームを足しても修正不要
- * VERSION は version.js と同じ値にする（変わると古い保存を消して入れかわる）
+ * サービスワーカー（#18 #36）
+ *  - ふだん（オフラインの準備がオフ）：何も保存しない。いつもネットから最新版を読む
+ *  - おとなメニュー「端末 → オフラインで遊べるようにする」をオンにした端末だけ：
+ *      ・offline-files.js に書いた ファイルを全部 保存する
+ *      ・新しいバージョンが出たら、新しいファイルを全部 保存し終わってから 入れかわる（アップデートしてもオフラインで遊べる）
+ *      ・ネットにつながっていれば最新版を読み、つながらないとき（3秒以上かかるとき）は 保存したものを使う
+ * VERSION は version.js と同じ値にする
  */
-const VERSION = "261129.2";
+const VERSION = "261129.3";
 const CACHE = "eg-" + VERSION;
-const CORE = ["./", "./index.html", "./version.js", "./hub/hub.css", "./hub/hub.js", "./shared/core.css", "./shared/core.js", "./shared/cloud.js", "./games/registry.js", "./manifest.webmanifest", "./icons/icon.svg"];
+const FLAG = "eg-offline-flag"; // このキャッシュがあれば「オフラインの準備：オン」
+const isVersionCache = (k) => /^eg-\d/.test(k);
+let offlineOn = null;
+const checkOffline = async () => (offlineOn = (await caches.keys()).includes(FLAG));
+
+async function fileList() {
+  const res = await fetch("./offline-files.js?v=" + VERSION, { cache: "reload" });
+  const text = await res.text();
+  return JSON.parse(text.slice(text.indexOf("["), text.indexOf("]") + 1));
+}
+/** 全部のファイルを このバージョンのキャッシュに保存（1つでも失敗したら やりなおし） */
+async function saveAll() {
+  const list = await fileList();
+  const cache = await caches.open(CACHE);
+  await cache.addAll(list.map((u) => new Request(u, { cache: "reload" })));
+}
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    if (await checkOffline()) await saveAll(); // 失敗したら古い版のまま（オフラインで遊べる状態を保つ）
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const on = await checkOffline();
+    for (const k of await caches.keys()) if (isVersionCache(k) && (!on || k !== CACHE)) await caches.delete(k);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener("message", (e) => {
+  if (e.data && e.data.type === "offline") offlineOn = !!e.data.on;
 });
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET" || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.includes("/__tts/")) return; // 読み上げの保存は ページ側で管理
   e.respondWith((async () => {
+    const on = offlineOn === null ? await checkOffline() : offlineOn;
+    if (!on) return fetch(req); // ふだんは保存しない
     const cache = await caches.open(CACHE);
     try {
-      // ブラウザの HTTP キャッシュも通さずに最新を取る。3秒で返ってこなければ保存した版
       const res = await Promise.race([
         fetch(req, { cache: "no-cache" }),
         new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 3000)),
@@ -31,8 +58,8 @@ self.addEventListener("fetch", (e) => {
       if (res && res.ok) cache.put(req, res.clone());
       return res;
     } catch {
-      const cached = await cache.match(req, { ignoreSearch: req.mode === "navigate" });
-      if (cached) return cached;
+      const hit = await cache.match(req, { ignoreSearch: true });
+      if (hit) return hit;
       return fetch(req);
     }
   })());

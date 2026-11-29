@@ -145,7 +145,7 @@
       <button data-tab="kids">👧 子ども</button>
       <button data-tab="cloud">☁️ クラウド</button>
       <button data-tab="promise">🤝 約束</button>
-      <button data-tab="debug">🛠 デバッグ</button>
+      <button data-tab="debug">🛠 端末</button>
     </div>
 
     <div class="pane" data-pane="sound" data-fit>
@@ -193,8 +193,30 @@
               <button class="eg-btn sub" id="a-sync">🔄 今すぐ同期</button>
               <button class="eg-btn sub" id="a-showqr">📱 2台目をつなぐ</button>
             </div>
+            <button class="eg-btn sub wide" id="a-tts">🗣 自然な読み上げ（Azure）</button>
             <p class="lbl2">つながっている端末</p>
             <div id="a-devices" class="a-kids"></div>
+          </div>
+          <div id="a-tts-box" hidden>
+            <p class="lbl2">自然な読み上げ（Azure AI Speech・無料プラン F0）</p>
+            <p class="note">設定は「おうち」に保存され、ほかの端末にも反映されます。<a href="docs/azure-tts.md" target="_blank" rel="noopener">設定のしかた</a></p>
+            <label class="row">キー <input id="t-key" type="password" autocomplete="off" spellcheck="false" /></label>
+            <label class="row">リージョン <input id="t-region" type="text" placeholder="japaneast" autocomplete="off" spellcheck="false" /></label>
+            <label class="row">日本語の声 <select id="t-ja"></select></label>
+            <label class="row">英語の声 <select id="t-en"></select></label>
+            <label class="row">英語（さんすう）も Azure で読む <input type="checkbox" id="t-enon" /></label>
+            <label class="row">子どもの名前を含む文も Azure で読む <input type="checkbox" id="t-names" /></label>
+            <p class="note">オフのときは、名前を含む文は端末の声で読みます（名前は Microsoft に送られません）。</p>
+            <p class="err" id="t-msg"></p>
+            <div class="row2">
+              <button class="eg-btn sub" id="t-test-ja">▶ 日本語を試す</button>
+              <button class="eg-btn sub" id="t-test-en">▶ 英語を試す</button>
+            </div>
+            <div class="row2">
+              <button class="eg-btn sub" id="t-back">⬅️ 戻る</button>
+              <button class="eg-btn sub primary" id="t-save">保存</button>
+            </div>
+            <button class="eg-btn danger wide" id="t-del">読み上げの設定を削除</button>
           </div>
           <div id="a-qr-box" class="qr-box" hidden>
             <p class="note" id="a-qr-first" hidden>🎉「おうち」ができました。この QR を保存（印刷・スクリーンショット）しておいてください。</p>
@@ -238,6 +260,12 @@
 
     <div class="pane" data-pane="debug" data-fit hidden>
       <div>
+        <p class="lbl2">オフラインで遊ぶ</p>
+        <label class="row">この端末をオフラインで遊べるようにする <input type="checkbox" id="o-on" /></label>
+        <div class="o-bar" id="o-barbox" hidden><span id="o-bar"></span></div>
+        <p class="note" id="o-status"></p>
+        <p class="note">オンにすると、ゲーム・写真・フォント（約<span id="o-size">6</span>MB）をこの端末に保存し、ネットがなくても遊べます。新しいバージョンが出たときも、自動で保存し直します。オフにすると保存したファイルを消します。</p>
+        <p class="lbl2">デバッグ情報</p>
         <table class="dbg" id="a-dbg"></table>
         <details class="note-box"><summary>保存データの中身（JSON）</summary>
           <pre id="a-json"></pre>

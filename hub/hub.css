@@ -199,3 +199,9 @@ dialog select { font: inherit; font-size: 17px; max-width: 60%; padding: 8px; bo
 .p-item input { flex: 1; min-width: 0; font: inherit; font-size: 17px; padding: 10px 12px; border-radius: 12px; border: 2px solid #eadfd5; -webkit-user-select: text; user-select: text; }
 .p-item button { min-height: 48px; padding: 6px 12px; border-radius: 12px; background: #fff; box-shadow: 0 3px 0 rgba(0,0,0,.08); color: #d63031; font-size: 15px; }
 .tabs button { font-size: 14px; }
+
+/* Azure 読み上げ・オフライン */
+dialog .row input[type=password], dialog .row input[type=text] { width: 60%; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 2px solid #eadfd5; -webkit-user-select: text; user-select: text; }
+.eg-btn.sub.primary { background: var(--accent); color: #fff; }
+.o-bar { height: 14px; border-radius: 999px; background: #eee; overflow: hidden; margin: 6px 0; }
+.o-bar span { display: block; height: 100%; width: 0; background: var(--good); transition: width .2s; }

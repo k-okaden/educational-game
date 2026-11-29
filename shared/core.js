@@ -245,17 +245,92 @@
    * @param {"en"|"ja"} lang
    * @param {{speed?:number, interrupt?:boolean}} opt  speed は設定の速さに掛ける倍率
    */
+  // ---------- 自然な読み上げ（Azure AI Speech、#35） ----------
+  // 設定は「おうち」に保存され（cloud.js が eg.tts に写す）、ログインしている家庭だけが使う。
+  // 一度読んだ文の音声は この端末の Cache Storage に保存して使い回す。だめなときは端末の声。
+  const TTS_KEY = "eg.tts"; // { key, region, jaVoice, enVoice, en: 英語も, names: 名前を含む文も }
+  const TTS_CACHE = "eg-tts";
+  const xmlEsc = (t) => String(t).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
+  let ttsSource = null, ttsToken = 0;
+  EG.tts = {
+    JA_VOICES: [["ja-JP-NanamiNeural", "ななみ（女性）"], ["ja-JP-AoiNeural", "あおい（女の子）"], ["ja-JP-MayuNeural", "まゆ（女性）"], ["ja-JP-ShioriNeural", "しおり（女性）"], ["ja-JP-KeitaNeural", "けいた（男性）"], ["ja-JP-DaichiNeural", "だいち（男性）"], ["ja-JP-NaokiNeural", "なおき（男性）"]],
+    EN_VOICES: [["en-US-AnaNeural", "Ana（女の子）"], ["en-US-JennyNeural", "Jenny（女性）"], ["en-US-AriaNeural", "Aria（女性）"], ["en-US-GuyNeural", "Guy（男性）"], ["en-GB-MaisieNeural", "Maisie（女の子・イギリス）"]],
+    conf() { return safeJSON(localStorage.getItem(TTS_KEY)); },
+    setLocal(c) { if (c && c.key) safeSet(TTS_KEY, JSON.stringify(c)); else { try { localStorage.removeItem(TTS_KEY); } catch { /* noop */ } } },
+    lastError: "",
+    /** この文を Azure で読むか */
+    usable(text, lang, c = this.conf()) {
+      if (!c.key || !c.region || EG.mode.get() !== "cloud") return false;
+      if (lang !== "ja" && c.en === false) return false;
+      if (!c.names && EG.profiles && EG.profiles.list().some((k) => k.name && text.includes(k.name))) return false; // 名前は送らない設定
+      return true;
+    },
+    stop() { ttsToken++; if (ttsSource) { try { ttsSource.stop(); } catch { /* noop */ } ttsSource = null; } },
+    /** 音声（MP3）を取ってくる。保存してあれば それを使う */
+    async fetchAudio(text, lang, rate, c = this.conf()) {
+      const voice = lang === "ja" ? (c.jaVoice || "ja-JP-NanamiNeural") : (c.enVoice || "en-US-AnaNeural");
+      const pct = Math.round((rate - 1) * 100);
+      const id = EG.ROOT + "__tts/" + encodeURIComponent(voice + "|" + pct + "|" + text);
+      const store = window.caches ? await caches.open(TTS_CACHE).catch(() => null) : null;
+      if (store) { const hit = await store.match(id); if (hit) return hit.arrayBuffer(); }
+      const xmlLang = voice.slice(0, 5);
+      const ssml = `<speak version="1.0" xml:lang="${xmlLang}"><voice name="${voice}"><prosody rate="${pct >= 0 ? "+" : ""}${pct}%">${xmlEsc(text)}</prosody></voice></speak>`;
+      const ctl = window.AbortController ? new AbortController() : null;
+      const timer = setTimeout(() => ctl && ctl.abort(), 6000);
+      let res;
+      try {
+        res = await fetch(`https://${encodeURIComponent(c.region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+          method: "POST", signal: ctl ? ctl.signal : undefined,
+          headers: { "Ocp-Apim-Subscription-Key": c.key, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3" },
+          body: ssml,
+        });
+      } catch (e) {
+        throw new Error(navigator.onLine === false ? "オフラインです" : "Azure に接続できませんでした（リージョン名・ネット接続を確認してください）");
+      } finally { clearTimeout(timer); }
+      if (!res.ok) {
+        const m = { 400: "声の名前か文が正しくありません", 401: "キーが違います", 403: "キーが使えません（無効・期限切れ）", 404: "リージョン名が違います", 429: "今月の無料分を使い切ったか、使いすぎです（しばらくすると戻ります）" }[res.status];
+        throw new Error(m || "Azure の読み上げに失敗しました（" + res.status + "）");
+      }
+      const buf = await res.arrayBuffer();
+      if (store) store.put(id, new Response(buf.slice(0), { headers: { "Content-Type": "audio/mpeg" } })).catch(() => {});
+      return buf;
+    },
+    /** Azure で読み上げる（終わったら resolve） */
+    async speak(text, lang, rate, c) {
+      const my = ++ttsToken;
+      const buf = await this.fetchAudio(text, lang, rate, c);
+      if (my !== ttsToken) return; // あとから別の読み上げが始まった
+      const ac = audio();
+      if (!ac) throw new Error("音を出せません");
+      const ab = await new Promise((ok, ng) => { try { const pr = ac.decodeAudioData(buf, ok, ng); if (pr && pr.then) pr.then(ok, ng); } catch (e) { ng(e); } });
+      if (my !== ttsToken) return;
+      await new Promise((resolve) => {
+        const src = ac.createBufferSource();
+        src.buffer = ab; src.connect(ac.destination);
+        src.onended = () => { if (ttsSource === src) ttsSource = null; resolve(); };
+        ttsSource = src; src.start();
+        setTimeout(resolve, ab.duration * 1000 + 1500);
+      });
+    },
+  };
+
   EG.say = async (text, lang = "en", { speed = 1, interrupt = true } = {}) => {
-    if (!EG.settings.voice || !hasSpeech) return;
+    if (!EG.settings.voice) return;
+    const rate = Math.min(1.5, Math.max(0.4, EG.settings.rate * speed));
+    if (interrupt) { EG.tts.stop(); if (hasSpeech) { try { speechSynthesis.cancel(); } catch { /* noop */ } } }
+    if (EG.tts.usable(text, lang)) {
+      try { await EG.tts.speak(text, lang, rate); EG.tts.lastError = ""; return; }
+      catch (e) { EG.tts.lastError = e.message; } // 端末の声で読む
+    }
+    if (!hasSpeech) return;
     await EG.voicesReady;
     return new Promise((resolve) => {
       try {
-        if (interrupt) speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(text);
         const v = pickVoice(lang);
         if (v) u.voice = v;
         u.lang = v ? v.lang : lang === "ja" ? "ja-JP" : "en-US";
-        u.rate = Math.min(1.5, Math.max(0.4, EG.settings.rate * speed));
+        u.rate = rate;
         u.pitch = 1;
         let done = false;
         const fin = () => { if (!done) { done = true; resolve(); } };
@@ -865,6 +940,52 @@
   EG.renderProgress = (el, done, total) => {
     el.className = "eg-progress";
     el.innerHTML = Array.from({ length: total }, (_, i) => `<span class="${i < done ? "done" : ""}"></span>`).join("");
+  };
+
+  // ---------- オフラインの準備（#36）：オンにした端末だけ、全部のファイルを保存する ----------
+  const OFF_FLAG = "eg-offline-flag";
+  const tellSW = (on) => {
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then((reg) => reg.active && reg.active.postMessage({ type: "offline", on })).catch(() => {});
+  };
+  EG.offline = {
+    supported: () => "serviceWorker" in navigator && !!window.caches && location.protocol.startsWith("http"),
+    async isOn() { try { return (await caches.keys()).includes(OFF_FLAG); } catch { return false; } },
+    async list() {
+      const t = await (await fetch(EG.ROOT + "offline-files.js", { cache: "reload" })).text();
+      return { files: JSON.parse(t.slice(t.indexOf("["), t.indexOf("]") + 1)), bytes: +((t.match(/EG_OFFLINE_BYTES = (\d+)/) || [])[1] || 0) };
+    },
+    cacheName: () => "eg-" + (self.EG_VERSION || "0"),
+    /** 全部のファイルを保存してオンにする。onProgress(済, 全部) */
+    async enable(onProgress) {
+      const { files } = await this.list();
+      const cache = await caches.open(this.cacheName());
+      for (let i = 0; i < files.length; i++) {
+        const url = new URL(files[i], EG.ROOT).href;
+        const res = await fetch(url, { cache: "reload" });
+        if (!res.ok) throw new Error("保存できなかったファイルがあります：" + files[i]);
+        await cache.put(url, res);
+        onProgress && onProgress(i + 1, files.length);
+      }
+      await (await caches.open(OFF_FLAG)).put(EG.ROOT + "__offline-on", new Response(String(Date.now())));
+      try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch { /* noop */ }
+      tellSW(true);
+    },
+    /** オフにして、保存したファイルを消す（読み上げの保存は残す） */
+    async disable() {
+      for (const k of await caches.keys()) if (k === OFF_FLAG || /^eg-\d/.test(k)) await caches.delete(k);
+      tellSW(false);
+    },
+    /** 保存できているファイルの数 */
+    async savedCount() {
+      try {
+        const { files } = await this.list();
+        const cache = await caches.open(this.cacheName());
+        let n = 0;
+        for (const f of files) if (await cache.match(new URL(f, EG.ROOT).href, { ignoreSearch: true })) n++;
+        return { saved: n, total: files.length };
+      } catch { return { saved: 0, total: 0 }; }
+    },
   };
 
   // ---------- オフライン対応 ----------
