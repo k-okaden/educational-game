@@ -38,6 +38,9 @@ lines = ['# クレジット / Credits', '',
          'KanjiVG — Copyright (C) Ulrich Apel — https://kanjivg.tagaini.net — '
          '[CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)。',
          '変換したデータも CC BY-SA 3.0 で提供します。', '',
+         '## フォント / Font', '',
+         '`fonts/KleeOne-*-kana.woff2` は Klee One（Copyright 2020 The Klee Project Authors）のひらがな・カタカナ・記号の部分だけを取り出したものです。',
+         '[SIL Open Font License 1.1](fonts/OFL.txt)。', '',
          '## 写真 / Photos (Wikimedia Commons)', '',
          '各写真は元のライセンスのまま利用しています。`img/` の画像は長辺640pxに縮小し、JPEGに変換しています。',
          'Each photo keeps its original license. Images in `img/` were resized to 640px and converted to JPEG.', '']

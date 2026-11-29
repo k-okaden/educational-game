@@ -8,10 +8,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#cdeaf3">
 <link rel="stylesheet" href="../../shared/core.css">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Klee+One:wght@400;600&family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
+/* 教科書に近い字「Klee One」のひらがな・カタカナ部分だけを同梱（fonts/、SIL Open Font License）。外部には読みにいかない */
+@font-face { font-family: "Klee One"; src: url("fonts/KleeOne-Regular-kana.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Klee One"; src: url("fonts/KleeOne-SemiBold-kana.woff2") format("woff2"); font-weight: 600; font-display: swap; }
 /* あそびのひろば（../../shared/core.css）の上に、このゲームの見た目を重ねる */
 /* Layout: one-screen sea. Sky strip with a boat on top, fish swim below; cards rise over the sea for writing, the encyclopedia and the letter chart. Single deliberate look (sea world). */
 :root {
@@ -830,24 +830,182 @@ function drawBase() {
   c.beginPath(); c.moveTo(S / 2, 6); c.lineTo(S / 2, S - 6); c.moveTo(6, S / 2); c.lineTo(S - 6, S / 2); c.stroke(); c.restore();
   c.lineCap = 'round'; c.lineJoin = 'round';
 }
+/* ================= なぞる お手本（#30 #31） =================
+   字の形：Klee One（教科書に近い字）をうすく、少し太く描く。字ごとに 書き順データの大きさ・位置に合わせる
+   今書く画：書き順データの線を細く重ね、
+     A うごく玉が はじまりから おわりまで くりかえし たどる（書いているあいだは止まる）
+     B 書いている途中、なぞれたところまで 色がつき、その先に「つぎは こっち」の矢印
+     D ループ（自分と交差する画）は オレンジにして「ぐるっと まわるよ」と声をかける */
+const GLYPH_PX = 200, GLYPH_FONT = `600 ${GLYPH_PX}px "Klee One"`;
+const glyphCache = {};
+let fontReady = false;
+try { document.fonts.load(GLYPH_FONT, 'あ').then(() => { fontReady = document.fonts.check(GLYPH_FONT, 'あ'); if (session) drawPad(); }); } catch {}
+/** 字のインクの範囲（描く中心からの位置。GLYPH_PX の大きさで） */
+function glyphInk(ch) {
+  if (glyphCache[ch]) return glyphCache[ch];
+  const N = GLYPH_PX * 1.6, cv = document.createElement('canvas'); cv.width = cv.height = N;
+  const c = cv.getContext('2d');
+  c.font = GLYPH_FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#000'; c.fillText(ch, N / 2, N / 2);
+  const d = c.getImageData(0, 0, N, N).data;
+  let x0 = N, y0 = N, x1 = -1, y1 = -1;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (d[(y * N + x) * 4 + 3] > 60) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  return (glyphCache[ch] = { x0: x0 - N / 2, y0: y0 - N / 2, x1: x1 - N / 2, y1: y1 - N / 2 });
+}
+/**
+ * 書き順データの線に いちばん重なるように Klee One の字を置く変換（字ごとに1回だけ計算して覚える）
+ * 2つの字は骨組みが少しちがうので、外わくを合わせたあと、位置・横はば・高さを少しずつ動かして探す
+ */
+const fitCache = {};
+function glyphFit(ch) {
+  if (fitCache[ch]) return fitCache[ch];
+  const gi = glyphInk(ch); if (!gi) return null;
+  const T = TPL[ch], b = T.box;
+  // 書き順データの座標（b.size を 1 とした単位）で、字のインク画像を作る
+  const R = 120, cv = document.createElement('canvas'); cv.width = cv.height = R;
+  const pts = [];
+  for (const st of T.raw) for (const q of resample(st, 28)) pts.push([(q[0] - b.x0 - b.w / 2) / b.size, (q[1] - b.y0 - b.h / 2) / b.size]);
+  const base = 1 / Math.max(gi.x1 - gi.x0, gi.y1 - gi.y0) * Math.max(b.w, b.h) / b.size; // 外わくを合わせた大きさ
+  const gcx = (gi.x0 + gi.x1) / 2, gcy = (gi.y0 + gi.y1) / 2;
+  const c = cv.getContext('2d');
+  let best = null;
+  const render = (sx, sy) => {
+    c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, R, R);
+    c.setTransform(sx * base * R * .7, 0, 0, sy * base * R * .7, R / 2, R / 2);
+    c.translate(-gcx, -gcy);
+    c.font = GLYPH_FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = c.strokeStyle = '#000';
+    c.lineWidth = GLYPH_PX * .045; c.lineJoin = 'round';
+    c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0); // 画面と同じ太さで重なりを見る
+    return c.getImageData(0, 0, R, R).data;
+  };
+  for (const sx of [.88, .94, 1, 1.06, 1.12]) for (const sy of [.88, .94, 1, 1.06, 1.12]) {
+    const d = render(sx, sy);
+    for (let dx = -.12; dx <= .1201; dx += .02) for (let dy = -.12; dy <= .1201; dy += .02) {
+      let on = 0;
+      for (const q of pts) {
+        const x = Math.round((q[0] - dx) * R * .7 + R / 2), y = Math.round((q[1] - dy) * R * .7 + R / 2);
+        if (x >= 0 && y >= 0 && x < R && y < R && d[(y * R + x) * 4 + 3] > 60) on++;
+      }
+      const score = on - (Math.abs(sx - 1) + Math.abs(sy - 1)) * 2 - (Math.abs(dx) + Math.abs(dy)) * 4; // 同じくらいなら 動かさない方
+      if (!best || score > best.score) best = { score, sx, sy, dx, dy, on: on / pts.length };
+    }
+  }
+  return (fitCache[ch] = Object.assign(best, { base, gcx, gcy }));
+}
+/** パッドの座標で Klee One の字を置く変換 */
+function glyphXf(ch, g) {
+  const f = glyphFit(ch); if (!f) return null;
+  const b = TPL[ch].box, unit = b.size * g.sc; // 書き順データの 1 = パッドの unit px
+  const cx = (b.x0 + b.w / 2) * g.sc + g.ox + f.dx * unit, cy = (b.y0 + b.h / 2) * g.sc + g.oy + f.dy * unit;
+  return { sx: f.sx * f.base * unit, sy: f.sy * f.base * unit, x: cx, y: cy, gcx: f.gcx, gcy: f.gcy };
+}
+// 字の形が 書き順データと大きくちがう字（重なり 94% 未満：む・さ・か・も）は、
+// 玉や線が字からはみ出して かえって分かりにくいので、書き順データの形で お手本を出す
+const GLYPH_MIN_FIT = .935;
+function drawGlyph(c, ch, g, color) {
+  if (!fontReady) return false;
+  const f = glyphFit(ch); if (!f || f.on < GLYPH_MIN_FIT) return false;
+  const xf = glyphXf(ch, g); if (!xf) return false;
+  c.save(); c.translate(xf.x, xf.y); c.scale(xf.sx, xf.sy); c.translate(-xf.gcx, -xf.gcy);
+  c.font = GLYPH_FONT; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = color; c.strokeStyle = color; c.lineJoin = 'round';
+  c.lineWidth = GLYPH_PX * .045; // ふちどりで 少し太く
+  c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0);
+  c.restore();
+  return true;
+}
+/** 今書く画の点（パッドの座標・等間隔）とループの範囲 */
+const guideCache = {};
+function strokeGuide(k) {
+  const key = session.ch + k + ':' + boxSize;
+  if (guideCache[key]) return guideCache[key];
+  const g = guideXf(), raw = TPL[session.ch].raw[k];
+  const pts = resample(raw.map(p => toBox(p, g)), 72);
+  let loop = null;
+  const cross = (a, b, c2, d) => { const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]); return o(a, b, c2) * o(a, b, d) < 0 && o(c2, d, a) * o(c2, d, b) < 0; };
+  outer: for (let i = 0; i < pts.length - 1; i++) for (let j = i + 3; j < pts.length - 1; j++) if (cross(pts[i], pts[i + 1], pts[j], pts[j + 1])) { loop = [i, j + 1]; break outer; }
+  return (guideCache[key] = { pts, loop });
+}
+function arrowAt(c, pts, i, color, scale = 1) {
+  i = Math.max(0, Math.min(pts.length - 3, i));
+  const [x, y] = pts[i], [x2, y2] = pts[i + 2];
+  const ang = Math.atan2(y2 - y, x2 - x), L = Math.max(12, boxSize * .04) * scale;
+  c.save(); c.fillStyle = color; c.strokeStyle = '#fff'; c.lineWidth = 2; c.translate(x, y); c.rotate(ang);
+  c.beginPath(); c.moveTo(L * .75, 0); c.lineTo(-L * .55, -L * .6); c.lineTo(-L * .55, L * .6); c.closePath(); c.stroke(); c.fill(); c.restore();
+}
+let ball = null, trace = { prog: 0 };
 function drawPad() {
   if (!session) return;
   const c = pctx, g = guideXf(), T = TPL[session.ch];
   drawBase();
   if (tracing()) {
-    c.strokeStyle = 'rgba(35,48,58,.12)'; c.fillStyle = c.strokeStyle; c.lineWidth = boxSize * .075;
-    for (const s of T.raw) polyline(c, s.map(p => toBox(p, g)));
-    const k = strokes.length;
+    // 字の形（Klee One。読みこめていなければ 書き順データの線）
+    if (!drawGlyph(c, session.ch, g, '#e2e6e9')) {
+      c.strokeStyle = 'rgba(35,48,58,.12)'; c.fillStyle = c.strokeStyle; c.lineWidth = boxSize * .075;
+      for (const st of T.raw) polyline(c, st.map(p => toBox(p, g)));
+    }
+    const drawing = activePointer !== null;
+    const k = drawing ? strokes.length - 1 : strokes.length;
     if (k < T.raw.length) {
-      const pts = T.raw[k].map(p => toBox(p, g));
-      c.strokeStyle = 'rgba(47,151,184,.35)'; c.fillStyle = c.strokeStyle; polyline(c, pts);
-      arrowAlong(c, pts, 'rgba(13,69,102,.75)');
+      const { pts, loop } = strokeGuide(k);
+      const w = Math.max(5, boxSize * .022);
+      c.lineWidth = w;
+      c.strokeStyle = 'rgba(47,151,184,.6)'; c.fillStyle = c.strokeStyle; polyline(c, pts);
+      if (loop) { c.strokeStyle = '#ff9f43'; c.fillStyle = c.strokeStyle; polyline(c, pts.slice(loop[0], loop[1] + 1)); }
+      if (drawing) {
+        // B：なぞれたところまで 色づけ、その先に つぎの矢印
+        const p = trace.prog;
+        c.lineWidth = w * 1.5; c.strokeStyle = '#2f9e62'; c.fillStyle = c.strokeStyle; polyline(c, pts.slice(0, p + 1));
+        if (p < pts.length - 3) {
+          c.lineWidth = w * 1.4; c.strokeStyle = '#1e90ff'; c.fillStyle = c.strokeStyle; polyline(c, pts.slice(p, Math.min(pts.length, p + 9)));
+          arrowAt(c, pts, Math.min(pts.length - 3, p + 6), '#1e90ff', 1.25);
+        }
+      } else {
+        // ふつうの矢印：まんなか・ループの 入口・まんなか・出口
+        const marks = loop ? [Math.max(2, loop[0] - 4), Math.round((loop[0] + loop[1]) / 2), Math.min(pts.length - 3, loop[1] + 2)] : [Math.floor(pts.length * .3), Math.floor(pts.length * .65)];
+        for (const m of marks) arrowAt(c, pts, m, loop && m > loop[0] - 5 && m < loop[1] + 3 ? '#e07b00' : 'rgba(13,69,102,.85)');
+      }
       startMarker(c, pts[0], k + 1, '#2f9e62');
+      // A：うごく玉
+      if (ball && !drawing) {
+        const dur = 900 + T.lens[k] * 1700, cycle = dur + 700, el = performance.now() - ball.t0;
+        if (el > 0) {
+          const ph = (el % cycle) / dur;
+          if (ph <= 1) {
+            const i = Math.min(pts.length - 1, Math.floor(ph * (pts.length - 1)));
+            for (let t = 1; t <= 5; t++) { const q = pts[Math.max(0, i - t * 2)]; c.fillStyle = `rgba(255,176,32,${.35 - t * .06})`; c.beginPath(); c.arc(q[0], q[1], boxSize * .03 * (1 - t * .1), 0, 7); c.fill(); }
+            c.fillStyle = '#ffb020'; c.strokeStyle = '#fff'; c.lineWidth = 3;
+            c.beginPath(); c.arc(pts[i][0], pts[i][1], boxSize * .038, 0, 7); c.fill(); c.stroke();
+          }
+        }
+      }
     }
   }
   c.strokeStyle = '#23303a'; c.fillStyle = '#23303a'; c.lineWidth = Math.max(7, boxSize * .04);
-  for (const s of strokes) polyline(c, s);
+  for (const st of strokes) polyline(c, st);
 }
+/** うごく玉をはじめる（delay ミリ秒後から） */
+function startBall(delay = 0) {
+  stopBall();
+  if (!session || !tracing() || strokes.length >= TPL[session.ch].raw.length) return;
+  const me = (ball = { t0: performance.now() + delay });
+  const k = strokes.length, { loop } = strokeGuide(k);
+  // D：ループのある画では 声をかける（1画につき1回）
+  session.loopSaid = session.loopSaid || {};
+  if (loop && !session.loopSaid[k]) {
+    session.loopSaid[k] = true;
+    const sess = session;
+    // 画が かわったら すぐ伝える（書き始めていても 文字は出す）
+    setTimeout(() => {
+      if (session !== sess || demo || strokes.length > k + (activePointer !== null ? 1 : 0)) return;
+      setMsg(`${k + 1}かくめは ぐるっと まわるよ`);
+      say(`${k + 1}画目は、ぐるっと回るよ。オレンジのところを、玉と同じ向きに回ってね。`);
+    }, 250);
+  }
+  const loopFrame = () => { if (ball !== me || !session) return; if (!demo && activePointer === null) drawPad(); requestAnimationFrame(loopFrame); };
+  requestAnimationFrame(loopFrame);
+}
+function stopBall() { ball = null; }
 function stopDemo() { if (demo) { demo.stop = true; demo = null; } }
 function playDemo() {
   if (!session) return;
@@ -863,8 +1021,10 @@ function playDemo() {
     let el = t - t0, done = true;
     drawBase();
     const c = pctx;
-    c.strokeStyle = 'rgba(35,48,58,.1)'; c.fillStyle = c.strokeStyle; c.lineWidth = boxSize * .075;
-    for (const s of strokesBox) polyline(c, s);
+    if (!drawGlyph(c, session.ch, g, '#e2e6e9')) {
+      c.strokeStyle = 'rgba(35,48,58,.1)'; c.fillStyle = c.strokeStyle; c.lineWidth = boxSize * .075;
+      for (const s of strokesBox) polyline(c, s);
+    }
     c.lineWidth = boxSize * .06;
     for (let i = 0; i < strokesBox.length; i++) {
       const pts = strokesBox[i];
@@ -878,7 +1038,7 @@ function playDemo() {
       el -= durs[i] + gap;
     }
     if (!done) requestAnimationFrame(frame);
-    else setTimeout(() => { if (!me.stop) { demo = null; drawPad(); setMsg(''); } }, 900);
+    else setTimeout(() => { if (!me.stop) { demo = null; drawPad(); setMsg(''); startBall(400); } }, 900);
   };
   requestAnimationFrame(frame);
 }
@@ -892,7 +1052,8 @@ pad.addEventListener('pointerdown', e => {
   if (demo) { stopDemo(); setMsg(''); }
   try { pad.setPointerCapture(e.pointerId); } catch {}
   activePointer = e.pointerId;
-  strokes.push([pt(e)]); drawPad();
+  stopBall(); trace.prog = 0;
+  strokes.push([pt(e)]); updateProg(pt(e)); drawPad();
 });
 pad.addEventListener('pointermove', e => {
   if (e.pointerId !== activePointer) return;
@@ -902,12 +1063,26 @@ pad.addEventListener('pointermove', e => {
     const p = pt(ev), q = s[s.length - 1];
     if (Math.hypot(p[0] - q[0], p[1] - q[1]) > 1.5) s.push(p);
   }
+  updateProg(s[s.length - 1]);
   drawPad();
 });
+/** B：書いている点が お手本の どこまで来たか（前にだけ進む） */
+function updateProg(p) {
+  if (!session || !tracing()) return;
+  const k = strokes.length - 1;
+  if (k >= TPL[session.ch].raw.length) return;
+  const { pts } = strokeGuide(k), lim = boxSize * .1;
+  let best = -1, bd = Infinity;
+  for (let i = trace.prog; i < Math.min(pts.length, trace.prog + 12); i++) {
+    const d = Math.hypot(pts[i][0] - p[0], pts[i][1] - p[1]);
+    if (d < lim && d < bd) { bd = d; best = i; }
+  }
+  if (best > trace.prog) trace.prog = best;
+}
 function endStroke(e) {
   if (e.pointerId !== activePointer) return;
   activePointer = null;
-  if (tracing()) onTraceStroke();
+  if (tracing()) { onTraceStroke(); startBall(1500); }
 }
 pad.addEventListener('pointerup', endStroke);
 pad.addEventListener('pointercancel', endStroke);
@@ -958,7 +1133,9 @@ function openSheet(ch, fish) {
   session = { ch, fish }; strokes = []; fails = 0; hint = false; setMsg('');
   sizePad(); renderPrompt(); drawPad(); showOverlay(sheet); speakPrompt();
   requestAnimationFrame(refitSheet);
-  if (state.mode === 'trace' && !(state.progress[ch] || {}).trace) setTimeout(() => { if (session && session.ch === ch && !strokes.length) playDemo(); }, 900);
+  const firstTime = state.mode === 'trace' && !(state.progress[ch] || {}).trace;
+  if (firstTime) setTimeout(() => { if (session && session.ch === ch && !strokes.length) playDemo(); }, 900);
+  else startBall(1200);
 }
 function onFishTap(f) {
   if (busy || f.hooked) return;
@@ -967,14 +1144,14 @@ function onFishTap(f) {
   openSheet(f.data.ch, f);
 }
 function closeSheet() {
-  stopDemo(); hideOverlay(sheet);
+  stopDemo(); stopBall(); hideOverlay(sheet);
   if (session && session.fish) { session.fish.paused = false; session.fish.el.classList.remove('picked'); busy = false; }
   session = null;
 }
 $('#closeSheet').addEventListener('click', closeSheet);
 $('#sayBtn').addEventListener('click', () => { audio(); speakPrompt(); });
-$('#clearBtn').addEventListener('click', () => { stopDemo(); strokes = []; setMsg(''); drawPad(); });
-$('#demoBtn').addEventListener('click', () => { audio(); strokes = []; playDemo(); });
+$('#clearBtn').addEventListener('click', () => { stopDemo(); strokes = []; setMsg(''); drawPad(); startBall(600); });
+$('#demoBtn').addEventListener('click', () => { audio(); stopBall(); strokes = []; playDemo(); });
 $('#doneBtn').addEventListener('click', () => {
   if (!session) return;
   audio(); stopDemo();
@@ -1010,7 +1187,7 @@ async function success() {
   markStar(s.ch, mode);
   setMsg(hint ? 'できたね！ つぎは みないで かいてみよう' : 'じょうず！', true); sfx.good();
   await wait(650);
-  stopDemo(); hideOverlay(sheet); session = null;
+  stopDemo(); stopBall(); hideOverlay(sheet); session = null;
   if (s.fish) {
     s.fish.el.classList.remove('picked');
     await reelIn(s.fish);
@@ -1277,7 +1454,7 @@ window.addEventListener('resize', () => {
   if (session) { stopDemo(); sizePad(); drawPad(); requestAnimationFrame(refitSheet); }
 });
 
-window.__hira = { recognize, traceCheck, TPL, TH, ALL, normSet, resample };
+window.__hira = { recognize, traceCheck, TPL, TH, ALL, normSet, resample, glyphXf, glyphFit, drawGlyph, glyphInk, isFontReady: () => fontReady };
 setMode(state.mode); updateCount();
 setTimeout(() => {
   respawnAll();

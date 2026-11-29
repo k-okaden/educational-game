@@ -117,4 +117,5 @@ sw.js                 オフライン対応
 | QR 表示 `shared/vendor/qrcode.js` | MIT |
 | QR 読み取り `shared/vendor/jsQR.js` | Apache-2.0 |
 | ひらがなつり の書き順データ | KanjiVG（CC BY-SA 3.0） |
+| ひらがなつり の字（Klee One） | SIL Open Font License 1.1（`games/hiragana-fishing/fonts/OFL.txt`） |
 | ひらがなつり の写真 | 1枚ずつ元のライセンス（`games/hiragana-fishing/CREDITS.md`） |

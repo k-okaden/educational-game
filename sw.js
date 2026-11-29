@@ -5,7 +5,7 @@
  *  - ファイル一覧を書かなくていいので、ゲームを足しても修正不要
  * VERSION は version.js と同じ値にする（変わると古い保存を消して入れかわる）
  */
-const VERSION = "261128.7";
+const VERSION = "261129.1";
 const CACHE = "eg-" + VERSION;
 const CORE = ["./", "./index.html", "./version.js", "./hub/hub.css", "./hub/hub.js", "./shared/core.css", "./shared/core.js", "./shared/cloud.js", "./games/registry.js", "./manifest.webmanifest", "./icons/icon.svg"];
 
