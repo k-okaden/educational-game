@@ -71,14 +71,14 @@
     const res = await loginFn();
     if (!res.sameAccount) {
       putJ(K.remote, {});
-      if (hadKids && !confirm(`この たんまつの こども（${hadKids}にん）を クラウドに ひきつぎますか？\n\n「キャンセル」を おすと、この たんまつの きろくは けして、クラウドの きろくを つかいます。`)) {
+      if (hadKids && !confirm(`この端末の子ども（${hadKids}人）をクラウドに引き継ぎますか？\n\n「キャンセル」を押すと、この端末の記録は削除して、クラウドの記録を使います。`)) {
         putJ(K.profiles, {}); putJ(K.local, {}); putJ(K.deleted, {});
         EG.profiles.unselect();
       }
     }
     EG.mode.set("cloud");
     await cloud.syncNow();
-    EG.toast(created ? "おうちを つくりました" : "ログインしました");
+    EG.toast(created ? "「おうち」を作りました" : "ログインしました");
     route();
     if (created) openAdult({ firstQr: true }); // QR を保存してもらう
   }
@@ -88,12 +88,12 @@
   async function startScan() {
     go("scan");
     const msg = $("scan-msg");
-    msg.textContent = "1だいめの「おとなメニュー → 2だいめを つなぐ」の QR を うつしてください";
+    msg.textContent = "1台目の「おとなメニュー → クラウド → 2台目をつなぐ」の QR をカメラに映してください";
     const video = $("scan-video");
     try {
       stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
     } catch {
-      msg.textContent = "カメラが つかえません。ブラウザの せっていで カメラを きょかしてください。";
+      msg.textContent = "カメラが使えません。ブラウザの設定でカメラを許可してください。";
       return;
     }
     video.srcObject = stream;
@@ -158,7 +158,7 @@
     try {
       const cloud = await EG.loadCloud();
       const c = cloud.parseQr(text);
-      if (!confirm("この QR の おうちに はいりますか？")) return false;
+      if (!confirm("この QR の「おうち」に参加しますか？")) return false;
       await afterLogin(cloud, () => cloud.join(c));
       return true;
     } catch (e) { alert(e.message); return false; }
@@ -169,17 +169,17 @@
     e.preventDefault();
     const btn = $("f-submit");
     $("f-err").textContent = "";
-    btn.disabled = true; btn.textContent = "つくっています…";
+    btn.disabled = true; btn.textContent = "作成しています…";
     try {
       const cloud = await EG.loadCloud();
-      if (!cloud) throw new Error("よみこみに しっぱいしました");
+      if (!cloud) throw new Error("読み込みに失敗しました");
       const cfg = cloud.parseConfig($("f-config").value);
       await afterLogin(cloud, () => cloud.createHousehold(cfg), { created: true });
       $("f-config").value = "";
     } catch (err) {
       $("f-err").textContent = err.message;
     } finally {
-      btn.disabled = false; btn.textContent = "おうちを つくる";
+      btn.disabled = false; btn.textContent = "「おうち」を作る";
     }
   });
 
@@ -418,7 +418,7 @@
     pr.items.forEach((text, i) => {
       const row = document.createElement("div");
       row.className = "p-item";
-      row.innerHTML = `<input maxlength="40" /><button>けす</button>`;
+      row.innerHTML = `<input maxlength="40" /><button>削除</button>`;
       const inp = row.querySelector("input");
       inp.value = text;
       inp.oninput = () => { pr.items[i] = inp.value; EG.saveSettings(); };
@@ -434,12 +434,12 @@
     const ins = $("p-items").querySelectorAll("input"); ins[ins.length - 1].focus();
   };
   $("p-reset").onclick = () => {
-    if (!confirm("やくそくを はじめの 2つに もどしますか？")) return;
+    if (!confirm("約束を最初の2つに戻しますか？")) return;
     EG.settings.promise.items = EG.DEFAULT_PROMISES.slice(); EG.saveSettings(); fillPromise();
   };
   $("p-try").onclick = () => {
     const kid = EG.profiles.current() || EG.profiles.list()[0];
-    if (!kid) { EG.toast("さきに こどもを つくってね"); return; }
+    if (!kid) { EG.toast("先に子どもを作ってください"); return; }
     EG.closeDialog(dlg);
     showPromise(kid.id, route);
   };
@@ -461,13 +461,13 @@
     await EG.voicesReady;
     const js = $("s-javoice");
     js.innerHTML = "";
-    js.add(new Option("おすすめ（じどう）", ""));
+    js.add(new Option("おすすめ（自動）", ""));
     EG.japaneseVoices().forEach((v) => js.add(new Option(v.name, v.voiceURI)));
     js.value = EG.settings.jaVoiceURI || "";
     if (js.value !== (EG.settings.jaVoiceURI || "")) js.value = "";
     const sel = $("s-voiceuri");
     sel.innerHTML = "";
-    sel.add(new Option("おすすめ（じどう）", ""));
+    sel.add(new Option("おすすめ（自動）", ""));
     EG.englishVoices().forEach((v) => sel.add(new Option(`${v.name} (${v.lang})`, v.voiceURI)));
     sel.value = EG.settings.voiceURI;
     if (sel.value !== EG.settings.voiceURI) sel.value = "";
@@ -514,8 +514,8 @@
       let kid = EG.profiles.list().find((k) => k.name === op.name);
       if (!kid) {
         const list = EG.profiles.list();
-        const ans = prompt(`ひらがなつり の「${op.name}」の きろくを だれに ひきつぐ？ ばんごうを いれてね\n` +
-          list.map((k, i) => `${i + 1}: ${k.name}`).join("\n") + `\n0: 「${op.name}」を あたらしく つくる\n（からっぽ: ひきつがない）`);
+        const ans = prompt(`ひらがなつりの「${op.name}」の記録を、どの子どもに引き継ぎますか？ 番号を入力してください。\n` +
+          list.map((k, i) => `${i + 1}: ${k.name}`).join("\n") + `\n0: 「${op.name}」を新しく作る\n（空欄: 引き継がない）`);
         if (ans === null || ans.trim() === "") continue;
         const n = parseInt(ans, 10);
         if (n === 0) kid = EG.profiles.get(EG.profiles.create({ name: op.name, icon: "🐟", color: "#2f97b8" }));
@@ -530,7 +530,7 @@
       moved++;
     }
     try { localStorage.setItem(HF_DONE, String(Date.now())); } catch { /* noop */ }
-    EG.toast(moved ? `${moved}にんぶん ひきつぎました` : "ひきつぐ きろくは ありませんでした");
+    EG.toast(moved ? `${moved}人分を引き継ぎました` : "引き継ぐ記録はありませんでした");
     fillAdult();
   }
   $("a-hf").onclick = () => { EG.sfx.tap(); migrateHiragana(); };
@@ -541,14 +541,14 @@
     const box = $("a-kids");
     box.innerHTML = "";
     const list = EG.profiles.list();
-    if (!list.length) box.innerHTML = `<p class="note">まだ いません</p>`;
+    if (!list.length) box.innerHTML = `<p class="note">まだいません</p>`;
     list.forEach((p) => {
       const row = document.createElement("div");
       row.className = "a-kid";
       row.style.setProperty("--kc", p.color);
-      row.innerHTML = `<span class="ic eg-center"></span><span class="nm"></span><button class="cl"></button><button class="rs">ほし0</button><button class="del">けす</button>`;
+      row.innerHTML = `<span class="ic eg-center"></span><span class="nm"></span><button class="cl"></button><button class="rs">星を0に</button><button class="del">削除</button>`;
       const CALLS = ["", "くん", "ちゃん", "さん"];
-      row.querySelector(".cl").textContent = "よびかた：" + (p.call || "なし");
+      row.querySelector(".cl").textContent = "呼び方：" + (p.call || "なし");
       row.querySelector(".cl").onclick = () => {
         const next = CALLS[(CALLS.indexOf(p.call || "") + 1) % CALLS.length];
         EG.profiles.update(p.id, { call: next });
@@ -557,10 +557,10 @@
       row.querySelector(".ic").textContent = p.icon;
       row.querySelector(".nm").textContent = `${p.name}　⭐${EG.stars.get(null, p.id)}`;
       row.querySelector(".rs").onclick = () => {
-        if (confirm(`${p.name} の ほしを 0 に しますか？`)) { EG.stars.reset(p.id); fillAdult(); }
+        if (confirm(`${p.name} の星を0にしますか？`)) { EG.stars.reset(p.id); fillAdult(); }
       };
       row.querySelector(".del").onclick = () => {
-        if (doubleConfirm(`${p.name} を けします。ほし・すすみぐあいも きえます${EG.mode.get() === "cloud" ? "（ほかの たんまつ からも）" : ""}。`)) {
+        if (doubleConfirm(`${p.name} を削除します。星・進み具合も消えます${EG.mode.get() === "cloud" ? "（ほかの端末からも）" : ""}。`)) {
           EG.profiles.remove(p.id); fillAdult();
           if (cur === "games" && !EG.profiles.current()) route();
         }
@@ -570,7 +570,7 @@
   }
   $("a-addkid").onclick = () => { EG.closeDialog(dlg); go("newkid"); };
   $("a-reset-all").onclick = () => {
-    if (confirm("ぜんいんの ほしを 0 に しますか？")) { EG.stars.reset(); fillAdult(); }
+    if (confirm("全員の星を0にしますか？")) { EG.stars.reset(); fillAdult(); }
   };
 
   // クラウド
@@ -584,8 +584,8 @@
     $("a-cloud-info").innerHTML = "";
     $("a-cloud-info").append(
       `Firebase：${s.projectId}`, document.createElement("br"),
-      `この たんまつ：${s.deviceName}`, document.createElement("br"),
-      `さいごに どうき：${s.busy ? "どうき中…" : fmtTime(s.lastSync)}`
+      `この端末：${s.deviceName}`, document.createElement("br"),
+      `最後の同期：${s.busy ? "同期中…" : fmtTime(s.lastSync)}`
     );
     $("a-cloud-err").textContent = s.error;
     fillDevices();
@@ -594,26 +594,26 @@
     const box = $("a-devices");
     box.innerHTML = "";
     const list = EG.cloud.devices();
-    if (!list.length) { box.innerHTML = `<p class="note">「いま どうき」を おすと ひょうじされます</p>`; return; }
+    if (!list.length) { box.innerHTML = `<p class="note">「今すぐ同期」を押すと表示されます</p>`; return; }
     list.forEach((d) => {
       const row = document.createElement("div");
       row.className = "a-kid";
       row.style.setProperty("--kc", d.self ? "#2ecc71" : "#cfc6bd");
-      row.innerHTML = `<span class="ic">📱</span><span class="nm"><span class="n"></span><span class="meta"></span></span><button class="rn">なまえ</button>`;
-      row.querySelector(".n").textContent = d.name + (d.self ? "（この たんまつ）" : "");
-      row.querySelector(".meta").textContent = "さいごに どうき：" + fmtTime(d.updatedAt);
+      row.innerHTML = `<span class="ic eg-center">📱</span><span class="nm"><span class="n"></span><span class="meta"></span></span><button class="rn">名前</button>`;
+      row.querySelector(".n").textContent = d.name + (d.self ? "（この端末）" : "");
+      row.querySelector(".meta").textContent = "最後の同期：" + fmtTime(d.updatedAt);
       row.querySelector(".rn").onclick = async () => {
-        const nm = prompt("たんまつの なまえ", d.name);
+        const nm = prompt("端末の名前", d.name);
         if (nm === null) return;
         try { await EG.cloud.renameDevice(d.uid, nm); } catch (e) { alert(e.message); }
         fillAdult();
       };
       if (!d.self) {
         const del = document.createElement("button");
-        del.className = "del"; del.textContent = "はずす";
+        del.className = "del"; del.textContent = "外す";
         del.onclick = async () => {
-          if (!confirm(`「${d.name}」を おうちから はずしますか？\n（その たんまつで あそんだ ほしは のこります）`)) return;
-          try { await EG.cloud.removeDevice(d.uid); EG.toast("はずしました"); } catch (e) { alert(e.message); }
+          if (!confirm(`「${d.name}」を「おうち」から外しますか？\n（その端末で遊んだ星は残ります）`)) return;
+          try { await EG.cloud.removeDevice(d.uid); EG.toast("外しました"); } catch (e) { alert(e.message); }
           fillAdult();
         };
         row.appendChild(del);
@@ -639,13 +639,13 @@
     a.href = qrUrl;
     a.download = "asobi-hiroba-qr.gif";
     document.body.appendChild(a); a.click(); a.remove();
-    EG.toast("ほぞん できないときは、QR を ながおし して ほぞん してください", 3500);
+    EG.toast("保存できないときは、QR を長押しして保存してください", 3500);
   };
   $("a-regen").onclick = async (e) => {
-    if (!doubleConfirm("QR を つくりなおします。ふるい QR では あたらしく はいれなく なります（いま つながっている たんまつは そのまま）。")) return;
+    if (!doubleConfirm("QR を作り直します。古い QR では新しく参加できなくなります（今つながっている端末はそのまま）。")) return;
     const btn = e.currentTarget;
     btn.disabled = true;
-    try { await EG.cloud.regenerate(); await renderQr(); EG.toast("あたらしい QR に なりました。ほぞん しなおしてください", 3500); }
+    try { await EG.cloud.regenerate(); await renderQr(); EG.toast("新しい QR になりました。保存し直してください", 3500); }
     catch (err) { alert(err.message); }
     finally { btn.disabled = false; }
   };
@@ -653,7 +653,7 @@
   // おうちから外されたとき
   window.addEventListener("eg:kicked", () => {
     if (isOpen()) EG.closeDialog(dlg);
-    alert("この たんまつは おうちから はずされました。\nあそんだ きろくは ゲストとして この たんまつに のこります。");
+    alert("この端末は「おうち」から外されました。\n遊んだ記録はゲストとしてこの端末に残ります。");
     route();
   });
 
@@ -664,16 +664,16 @@
     let persisted = "—";
     try { persisted = navigator.storage && navigator.storage.persisted ? ((await navigator.storage.persisted()) ? "はい" : "いいえ") : "—"; } catch { /* noop */ }
     const rows = [
-      ["モード", EG.mode.get() || "（みせってい）"],
-      ["たんまつID", c.deviceId || "—"],
-      ["こども", EG.profiles.list().length + "にん"],
-      ["いま あそぶ こ", kid ? kid.name : "—"],
-      ["データの かたち", "v" + EG.SCHEMA_VERSION],
+      ["モード", EG.mode.get() || "（未設定）"],
+      ["端末ID", c.deviceId || "—"],
+      ["子ども", EG.profiles.list().length + "人"],
+      ["遊んでいる子", kid ? kid.name : "—"],
+      ["データの形式", "v" + EG.SCHEMA_VERSION],
       ["ログイン", c.uid ? "はい" : "いいえ"],
       ["Firebase", c.projectId || "—"],
       ["おうちID", c.hid ? c.hid.slice(0, 4) + "…" : "—"],
-      ["さいごに どうき", fmtTime(c.lastSync)],
-      ["けされにくい ほぞん", persisted],
+      ["最後の同期", fmtTime(c.lastSync)],
+      ["消えにくい保存", persisted],
     ];
     const t = $("a-dbg");
     t.innerHTML = "";
@@ -689,7 +689,7 @@
         try { v = JSON.parse(v); } catch { /* 文字列のまま */ }
         if (k === "eg.cloud" && v && typeof v === "object") {
           v = Object.assign({}, v);
-          ["key", "idToken", "refreshToken", "apiKey"].forEach((x) => { if (v[x]) v[x] = "（ひみつ）"; });
+          ["key", "idToken", "refreshToken", "apiKey"].forEach((x) => { if (v[x]) v[x] = "（非表示）"; });
         }
         out[k] = v;
       });
@@ -703,27 +703,27 @@
 
   /** 消す前の2回確認（2回目は「けす」と入力） */
   function doubleConfirm(msg) {
-    if (!confirm(msg + "\n\nほんとうに けしますか？")) return false;
-    const v = prompt("かくにんのため「けす」と にゅうりょく してください");
-    return (v || "").trim() === "けす";
+    if (!confirm(msg + "\n\n本当に削除しますか？")) return false;
+    const v = prompt("確認のため「削除」と入力してください");
+    return (v || "").trim() === "削除";
   }
   $("d-local").onclick = async () => {
-    if (!doubleConfirm("この たんまつの データ（ログイン・こども・ほし・せってい）を ぜんぶ けします。" + (EG.mode.get() === "cloud" ? "クラウドの データは のこります（この たんまつは おうちから ぬけます）。" : ""))) return;
+    if (!doubleConfirm("この端末のデータ（ログイン・子ども・星・設定）をすべて削除します。" + (EG.mode.get() === "cloud" ? "クラウドのデータは残ります（この端末は「おうち」から抜けます）。" : ""))) return;
     if (EG.cloud && EG.cloud.isLoggedIn()) await EG.cloud.leave();
     await EG.wipeLocal();
     location.replace(location.pathname);
   };
   $("d-cloud").onclick = async (e) => {
-    if (!doubleConfirm("クラウドの データ（すべての たんまつの こども・ほし・すすみぐあい）を ぜんぶ けします。")) return;
+    if (!doubleConfirm("クラウドのデータ（すべての端末の子ども・星・進み具合）をすべて削除します。")) return;
     const btn = e.currentTarget;
     btn.disabled = true;
-    try { await EG.cloud.wipeCloud(); EG.toast("クラウドの データを けしました"); EG.closeDialog(dlg); route(); }
+    try { await EG.cloud.wipeCloud(); EG.toast("クラウドのデータを削除しました"); EG.closeDialog(dlg); route(); }
     catch (err) { alert(err.message); }
     finally { btn.disabled = false; }
   };
   $("d-all").onclick = async () => {
-    if (!doubleConfirm("クラウドと この たんまつの データを ぜんぶ けして、さいしょの がめんに もどります。（Firebase の プロジェクトは のこります）")) return;
-    try { await EG.cloud.wipeCloud(); await EG.cloud.leave(); } catch (err) { if (!confirm(err.message + "\nこの たんまつ だけ けしますか？")) return; }
+    if (!doubleConfirm("クラウドとこの端末のデータをすべて削除して、最初の画面に戻ります（Firebase のプロジェクトは残ります）。")) return;
+    try { await EG.cloud.wipeCloud(); await EG.cloud.leave(); } catch (err) { if (!confirm(err.message + "\nこの端末だけ削除しますか？")) return; }
     await EG.wipeLocal();
     location.replace(location.pathname);
   };

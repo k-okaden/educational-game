@@ -40,36 +40,36 @@
     <div class="fitbox" data-fit>
       <div class="col">
         <button class="choice wide" id="l-scan" style="--c:#2ecc71">
-          <span class="e">📷</span><b>QRを よみとる</b><small>2だいめ からは これだけ</small>
+          <span class="e">📷</span><b>QRを読み取る</b><small>2台目からはこれだけ</small>
         </button>
-        <button class="link-btn" id="l-setup">はじめての たんまつ：Firebase を せっていして おうちを つくる</button>
-        <p class="note">クラウドに ほぞんするには、おうちの Firebase（むりょう）が ひつようです。<a href="docs/cloud-sync.md" target="_blank" rel="noopener">せっていの しかた</a></p>
+        <button class="link-btn" id="l-setup">はじめての端末：Firebase を設定して「おうち」を作る</button>
+        <p class="note">クラウドに保存するには、ご家庭の Firebase（無料）が必要です。<a href="docs/cloud-sync.md" target="_blank" rel="noopener">設定のしかた</a></p>
       </div>
     </div>
   </section>
 
   <!-- ③ QR 読み取り（アプリ内カメラ） -->
   <section class="scr" id="scr-scan" hidden>
-    <div class="topbar"><button class="eg-round-btn" data-back aria-label="もどる">⬅️</button><h2>QRを うつしてね</h2><span class="sp"></span></div>
+    <div class="topbar"><button class="eg-round-btn" data-back aria-label="もどる">⬅️</button><h2>QRを読み取る</h2><span class="sp"></span></div>
     <div class="fitbox" data-fit>
       <div class="col">
         <div class="scan-box"><video id="scan-video" playsinline muted></video><div class="scan-frame"></div></div>
-        <p class="note center" id="scan-msg">1だいめの「おとなメニュー → 2だいめを つなぐ」の QR を うつしてください</p>
+        <p class="note center" id="scan-msg">1台目の「おとなメニュー → クラウド → 2台目をつなぐ」の QR をカメラに映してください</p>
       </div>
     </div>
   </section>
 
   <!-- ④ Firebase 設定（1台目） -->
   <section class="scr" id="scr-setup" hidden>
-    <div class="topbar"><button class="eg-round-btn" data-back aria-label="もどる">⬅️</button><h2>Firebase の せってい</h2><span class="sp"></span></div>
+    <div class="topbar"><button class="eg-round-btn" data-back aria-label="もどる">⬅️</button><h2>Firebase の設定</h2><span class="sp"></span></div>
     <div class="fitbox" data-fit>
       <form class="col form" id="setup-form" autocomplete="off">
-        <label>firebaseConfig（コンソールの「マイアプリ」から まるごとコピー）
+        <label>firebaseConfig（Firebase コンソールの「マイアプリ」から丸ごとコピー）
           <textarea id="f-config" rows="6" spellcheck="false" placeholder='const firebaseConfig = {&#10;  apiKey: "...",&#10;  projectId: "...",&#10;  ...&#10;};'></textarea>
         </label>
         <p class="err" id="f-err"></p>
-        <button class="eg-btn primary" type="submit" id="f-submit">おうちを つくる</button>
-        <p class="note">入力した内容は この たんまつ にだけ ほぞんされます。<a href="docs/cloud-sync.md" target="_blank" rel="noopener">せっていの しかた</a></p>
+        <button class="eg-btn primary" type="submit" id="f-submit">「おうち」を作る</button>
+        <p class="note">入力した内容はこの端末にだけ保存されます。<a href="docs/cloud-sync.md" target="_blank" rel="noopener">設定のしかた</a></p>
       </form>
     </div>
   </section>
@@ -139,25 +139,25 @@
 
   <!-- おとなメニュー（⚙️ 3秒長押し）：タブで分けて、1タブずつ1画面に収める -->
   <dialog id="adult">
-    <div class="dlg-head"><h2>おとなメニュー</h2><button class="eg-round-btn small" id="a-close" aria-label="とじる">✖️</button></div>
+    <div class="dlg-head"><h2>おとなメニュー</h2><button class="eg-round-btn small" id="a-close" aria-label="閉じる">✖️</button></div>
     <div class="tabs" id="a-tabs">
-      <button data-tab="sound" class="on">🔊 おと</button>
-      <button data-tab="kids">👧 こども</button>
+      <button data-tab="sound" class="on">🔊 音</button>
+      <button data-tab="kids">👧 子ども</button>
       <button data-tab="cloud">☁️ クラウド</button>
-      <button data-tab="promise">🤝 やくそく</button>
+      <button data-tab="promise">🤝 約束</button>
       <button data-tab="debug">🛠 デバッグ</button>
     </div>
 
     <div class="pane" data-pane="sound" data-fit>
       <div>
-        <label class="row">こうかおん <input type="checkbox" id="s-sound" /></label>
-        <label class="row">かんせい（せいかいで「わーっ」） <input type="checkbox" id="s-cheer" /></label>
-        <label class="row">よみあげ（えいご） <input type="checkbox" id="s-voice" /></label>
-        <label class="row">えいごの こえ <select id="s-voiceuri"></select></label>
-        <label class="row">にほんごの こえ（ひらがなつり） <select id="s-javoice"></select></label>
-        <label class="row">よみあげの はやさ <span class="rate-wrap">🐢 <input type="range" id="s-rate" min="0.5" max="1.1" step="0.05" /> 🐇</span></label>
-        <button class="eg-btn sub wide" id="s-test">▶ ためしに きく</button>
-        <details class="note-box"><summary>こえが にほんごっぽい とき</summary>
+        <label class="row">効果音 <input type="checkbox" id="s-sound" /></label>
+        <label class="row">歓声（正解で「わーっ」） <input type="checkbox" id="s-cheer" /></label>
+        <label class="row">読み上げ <input type="checkbox" id="s-voice" /></label>
+        <label class="row">英語の声 <select id="s-voiceuri"></select></label>
+        <label class="row">日本語の声（ひらがなつり・約束） <select id="s-javoice"></select></label>
+        <label class="row">英語の読み上げの速さ <span class="rate-wrap">🐢 <input type="range" id="s-rate" min="0.5" max="1.1" step="0.05" /> 🐇</span></label>
+        <button class="eg-btn sub wide" id="s-test">▶ 試しに聞く</button>
+        <details class="note-box"><summary>英語の声が日本語っぽいとき</summary>
           <p>端末に英語（English US）の声を追加してください。<br>
           iPad：設定 → アクセシビリティ → 読み上げコンテンツ → 声 → English → Samantha など（「拡張」「プレミアム」がおすすめ）<br>
           Android：設定 → システム → 言語 → 音声出力 → Google 音声サービス → 英語（米国）をインストール</p>
@@ -169,12 +169,12 @@
       <div>
         <div id="a-kids" class="a-kids"></div>
         <div id="a-hf-box" class="hf-box" hidden>
-          <p class="note">この たんまつに、まえの「ひらがなつり」の きろくが あります。</p>
-          <button class="eg-btn sub wide" id="a-hf">🎣 ひらがなつり の きろくを ひきつぐ</button>
+          <p class="note">この端末に、以前の「ひらがなつり」の記録があります。</p>
+          <button class="eg-btn sub wide" id="a-hf">🎣 ひらがなつりの記録を引き継ぐ</button>
         </div>
         <div class="row2">
-          <button class="eg-btn sub" id="a-addkid">＋ こどもを ふやす</button>
-          <button class="eg-btn sub" id="a-reset-all">ほしを ぜんいん 0に</button>
+          <button class="eg-btn sub" id="a-addkid">＋ 子どもを追加</button>
+          <button class="eg-btn sub" id="a-reset-all">全員の星を0にする</button>
         </div>
       </div>
     </div>
@@ -182,7 +182,7 @@
     <div class="pane" data-pane="cloud" data-fit hidden>
       <div>
         <div id="a-guest">
-          <p class="note">いまは ゲスト（この たんまつ だけに ほぞん）です。</p>
+          <p class="note">現在はゲスト（この端末だけに保存）です。</p>
           <button class="eg-btn sub wide" id="a-login">ログインする</button>
         </div>
         <div id="a-cloud" hidden>
@@ -190,26 +190,26 @@
             <p class="note" id="a-cloud-info"></p>
             <p class="err" id="a-cloud-err"></p>
             <div class="row2">
-              <button class="eg-btn sub" id="a-sync">🔄 いま どうき</button>
-              <button class="eg-btn sub" id="a-showqr">📱 2だいめを つなぐ</button>
+              <button class="eg-btn sub" id="a-sync">🔄 今すぐ同期</button>
+              <button class="eg-btn sub" id="a-showqr">📱 2台目をつなぐ</button>
             </div>
-            <p class="lbl2">つながっている たんまつ</p>
+            <p class="lbl2">つながっている端末</p>
             <div id="a-devices" class="a-kids"></div>
           </div>
           <div id="a-qr-box" class="qr-box" hidden>
-            <p class="note" id="a-qr-first" hidden>🎉 おうちが できました！ この QR を ほぞん（いんさつ・スクリーンショット）しておいてください。</p>
+            <p class="note" id="a-qr-first" hidden>🎉「おうち」ができました。この QR を保存（印刷・スクリーンショット）しておいてください。</p>
             <div class="qr-row">
-              <img id="a-qr" class="qr" alt="2だいめを つなぐ QR" />
+              <img id="a-qr" class="qr" alt="2台目をつなぐ QR" />
               <div class="qr-side">
-                <p class="note">2だいめ：アプリを ひらく →「ログイン」→「QRを よみとる」</p>
-                <p class="warn">⚠️ この QR は「いえの かぎ」と おなじです。ほかの人に 見せないでください。<br>
-                  すべての たんまつを なくしても、この QR が あれば もとに もどせます。</p>
+                <p class="note">2台目：アプリを開く →「ログイン」→「QRを読み取る」</p>
+                <p class="warn">⚠️ この QR は「家の鍵」と同じです。他の人に見せないでください。<br>
+                  すべての端末をなくしても、この QR があれば元に戻せます。</p>
               </div>
             </div>
-            <button class="eg-btn sub wide" id="a-saveqr">🖼 QRを がぞうで ほぞん</button>
+            <button class="eg-btn sub wide" id="a-saveqr">🖼 QR を画像で保存</button>
             <div class="row2">
-              <button class="eg-btn sub" id="a-qr-back">⬅️ もどる</button>
-              <button class="eg-btn sub" id="a-regen">🔁 QRを つくりなおす</button>
+              <button class="eg-btn sub" id="a-qr-back">⬅️ 戻る</button>
+              <button class="eg-btn sub" id="a-regen">🔁 QR を作り直す</button>
             </div>
           </div>
         </div>
@@ -218,35 +218,35 @@
 
     <div class="pane" data-pane="promise" data-fit hidden>
       <div>
-        <label class="row">あそぶ まえに やくそくを だす <input type="checkbox" id="p-on" /></label>
-        <label class="row">しばらく あそんで いなかったら（ふん）
+        <label class="row">遊ぶ前に約束を表示する <input type="checkbox" id="p-on" /></label>
+        <label class="row">しばらく遊んでいなかったら
           <select id="p-gap">
-            <option value="15">15ふん</option><option value="30">30ふん</option><option value="60">60ふん</option>
-            <option value="90">90ふん</option><option value="120">120ふん</option><option value="180">180ふん</option>
+            <option value="15">15分</option><option value="30">30分</option><option value="60">60分</option>
+            <option value="90">90分</option><option value="120">120分</option><option value="180">180分</option>
           </select>
         </label>
-        <p class="note">その日 はじめて あそぶとき と、上の じかん あそんで いなかったとき に、こどもを えらんだ あとで でます。</p>
-        <p class="lbl2">やくそく</p>
+        <p class="note">その日はじめて遊ぶときと、上の時間遊んでいなかったときに、子どもを選んだあとで表示します。名前の呼び方（くん・ちゃん など）は「子ども」タブで変えられます。</p>
+        <p class="lbl2">約束の文</p>
         <div id="p-items" class="p-items"></div>
         <div class="row2">
-          <button class="eg-btn sub" id="p-add">＋ やくそくを ふやす</button>
-          <button class="eg-btn sub" id="p-try">▶ ためしに だす</button>
+          <button class="eg-btn sub" id="p-add">＋ 約束を追加</button>
+          <button class="eg-btn sub" id="p-try">▶ 試しに表示</button>
         </div>
-        <button class="eg-btn sub wide" id="p-reset">はじめの やくそくに もどす</button>
+        <button class="eg-btn sub wide" id="p-reset">最初の約束に戻す</button>
       </div>
     </div>
 
     <div class="pane" data-pane="debug" data-fit hidden>
       <div>
         <table class="dbg" id="a-dbg"></table>
-        <details class="note-box"><summary>ほぞんデータの なかみ（JSON）</summary>
+        <details class="note-box"><summary>保存データの中身（JSON）</summary>
           <pre id="a-json"></pre>
           <button class="eg-btn sub wide" id="a-copy">コピー</button>
         </details>
         <div class="danger-zone">
-          <button class="eg-btn danger wide" id="d-local">この たんまつの データを ぜんぶ けす</button>
-          <button class="eg-btn danger wide cloud-only" id="d-cloud">クラウドの データを ぜんぶ けす</button>
-          <button class="eg-btn danger wide cloud-only" id="d-all">ぜんぶ リセット（たんまつ ＋ クラウド）</button>
+          <button class="eg-btn danger wide" id="d-local">この端末のデータをすべて削除</button>
+          <button class="eg-btn danger wide cloud-only" id="d-cloud">クラウドのデータをすべて削除</button>
+          <button class="eg-btn danger wide cloud-only" id="d-all">すべてリセット（端末＋クラウド）</button>
         </div>
       </div>
     </div>

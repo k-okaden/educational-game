@@ -44,7 +44,7 @@
   let busy = null, again = false;
   let gen = 0; // おうちに入り直すたびに増やす（古い同期の結果で上書きしないため）
   const emit = () => window.dispatchEvent(new Event("eg:cloud"));
-  const OFFLINE = "インターネットに つながりません";
+  const OFFLINE = "インターネットにつながりません";
   const KEY_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
 
   /** 端末の名前（自動） */
@@ -55,7 +55,7 @@
     if (/Android/.test(ua)) return /Mobile/.test(ua) ? "Android スマホ" : "Android タブレット";
     if (/Macintosh/.test(ua)) return "Mac";
     if (/Windows/.test(ua)) return "Windows";
-    return "たんまつ";
+    return "端末";
   }
 
   // ---------- Firebase の設定値を読む ----------
@@ -66,7 +66,7 @@
       return m ? m[1].trim() : "";
     };
     const cfg = { apiKey: pick("apiKey"), projectId: pick("projectId") };
-    if (!cfg.apiKey || !cfg.projectId) throw new Error("apiKey と projectId が見つかりません。firebaseConfig を まるごと貼りつけてください");
+    if (!cfg.apiKey || !cfg.projectId) throw new Error("apiKey と projectId が見つかりません。firebaseConfig を丸ごと貼り付けてください");
     return cfg;
   }
 
@@ -83,10 +83,10 @@
   }
   function parseQr(text) {
     const m = String(text || "").match(/#join=([A-Za-z0-9_-]+)/) || String(text || "").match(/^([A-Za-z0-9_-]{40,})$/);
-    if (!m) throw new Error("この QR は つかえません");
+    if (!m) throw new Error("この QR は使えません");
     let d;
-    try { d = JSON.parse(b64url.dec(m[1])); } catch { throw new Error("この QR は よみとれませんでした"); }
-    if (d.v !== 2 || !d.k || !d.p || !d.h || !d.s) throw new Error("この QR は つかえません（ふるい バージョンの QR かも しれません）");
+    try { d = JSON.parse(b64url.dec(m[1])); } catch { throw new Error("この QR は読み取れませんでした"); }
+    if (d.v !== 2 || !d.k || !d.p || !d.h || !d.s) throw new Error("この QR は使えません（古いバージョンの QR かもしれません）");
     return { apiKey: d.k, projectId: d.p, hid: d.h, key: d.s };
   }
 
@@ -105,7 +105,7 @@
       const code = raw.split(" ")[0].split(":")[0];
       let msg = "ログインできませんでした（" + (code || res.status) + "）";
       if (code === "ADMIN_ONLY_OPERATION" || code === "OPERATION_NOT_ALLOWED") msg = "Firebase で「匿名」ログインが有効になっていません";
-      else if (/API.?KEY|API key/i.test(raw)) msg = "apiKey が ちがうか、使えない設定に なっています";
+      else if (/API.?KEY|API key/i.test(raw)) msg = "apiKey が違うか、使えない設定になっています";
       const e = new Error(msg); e.code = code; throw e;
     }
     return j;
@@ -168,7 +168,7 @@
     } catch { throw new Error(OFFLINE); }
     if (res.status === 404) return null;
     if (res.status === 403) throw new Forbidden("Firestore に アクセスできません");
-    if (!res.ok) throw new Error("クラウドに つながりませんでした (" + res.status + ")");
+    if (!res.ok) throw new Error("クラウドにつながりませんでした (" + res.status + ")");
     return res.json();
   }
   const getHousehold = async (opt) => unfields(await fs("GET", "", opt));
@@ -247,7 +247,7 @@
     putJ(K.remote, R);
     const lastSeen = Object.fromEntries(docs.map((d) => [d.id, d.updatedAt || 0]));
     devices = Object.entries(doc.members).map(([uid, m]) => ({
-      uid, deviceId: m.deviceId, name: m.name || "たんまつ", joinedAt: m.joinedAt || 0,
+      uid, deviceId: m.deviceId, name: m.name || "端末", joinedAt: m.joinedAt || 0,
       updatedAt: uid === st.uid ? now : lastSeen[m.deviceId] || 0, self: uid === st.uid,
     })).sort((a, b) => a.joinedAt - b.joinedAt);
 
@@ -282,7 +282,7 @@
     busy = (async () => {
       emit();
       try { await syncOnce(); error = ""; }
-      catch (e) { error = navigator.onLine === false ? "オフラインです（つながったら どうきします）" : e.message; }
+      catch (e) { error = navigator.onLine === false ? "オフラインです（つながったら同期します）" : e.message; }
       finally {
         busy = null;
         emit();
@@ -326,7 +326,7 @@
     try {
       await fs("PATCH", "", { c, idToken: auth.idToken, body: { fields: fields(doc) }, query: "currentDocument.exists=false" });
     } catch (e) {
-      throw e instanceof Forbidden ? new Error("Firestore に書きこめません。ルールを はりつけて「公開」したか 確認してください") : e;
+      throw e instanceof Forbidden ? new Error("Firestore に書き込めません。ルールを貼り付けて「公開」したか確認してください") : e;
     }
     adopt(c, auth, doc, false);
     return { sameAccount: false };
@@ -343,7 +343,7 @@
         mask: ["members." + auth.uid, "joinKey"],
       });
     } catch (e) {
-      if (e instanceof Forbidden) throw new Error("この QR は つかえません（あたらしい QR に なっているかも しれません）");
+      if (e instanceof Forbidden) throw new Error("この QR は使えません（新しい QR に作り直されているかもしれません）");
       throw e;
     }
     const doc = await getHousehold({ c, idToken: auth.idToken });
@@ -361,7 +361,7 @@
 
   /** ほかの端末を外す（その端末で遊んだ記録は残る） */
   async function removeDevice(uid) {
-    if (uid === st.uid) throw new Error("この たんまつ は ここでは はずせません");
+    if (uid === st.uid) throw new Error("この端末はここでは外せません");
     await fs("PATCH", "", { body: { fields: {} }, mask: ["members." + uid] });
     await syncNow();
   }
@@ -369,7 +369,7 @@
   async function renameDevice(uid, name) {
     const m = devices.find((d) => d.uid === uid);
     if (!m) return;
-    const nm = String(name || "").trim().slice(0, 20) || "たんまつ";
+    const nm = String(name || "").trim().slice(0, 20) || "端末";
     await fs("PATCH", "", { body: { fields: { members: enc({ [uid]: { deviceId: m.deviceId, name: nm, joinedAt: m.joinedAt } }) } }, mask: ["members." + uid] });
     if (uid === st.uid) { st.deviceName = nm; save(); }
     await syncNow();

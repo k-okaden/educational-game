@@ -575,7 +575,7 @@ const letterWord = ch => ch === 'を' ? 'くっつきの、を' : `${ch}、`;
    Trace check (なぞる): each stroke is compared, as it is drawn, with the next
    model stroke at its absolute place in the box. */
 const RS = 32;
-const TH = { shape: .155, margin: .02, dir: .09, trace: .12, minDirLen: .18 };
+const TH = { shape: .155, margin: .02, dir: .09, trace: .12, minDirLen: .18, loopTouch: .035, loopPlace: .16, loopMax: .26 };
 function pathLen(p) { let L = 0; for (let i = 1; i < p.length; i++) L += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); return L; }
 function resample(p, n = RS) {
   if (p.length < 2 || pathLen(p) < 1e-9) return Array.from({ length: n }, () => [p[0][0], p[0][1]]);
@@ -609,14 +609,45 @@ function perms(n) {
   go([], [...Array(n).keys()]);
   return (PERMS[n] = out);
 }
+/* ---------- 輪っか（自分と交わる画）の しらべ方（#34） ----------
+   なぞるの判定は「お手本の線との平均の距離」なので、輪っかを まるで書いても 平均が近いと通ってしまう。
+   輪っかのある画だけ、①輪っかがあるか ②回る向き ③交わる場所 を お手本と くらべる */
+const LOOP_N = 72;
+function segCross(a, b, c, d) {
+  const o = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+  return o(a, b, c) * o(a, b, d) < 0 && o(c, d, a) * o(c, d, b) < 0;
+}
+/** 線の中の輪っか：{ i, j, at: 交わる点, sign: 回る向き(+1/-1) } 。ほぼ くっついている（touch 以下）のも輪っかとみる */
+function findLoop(pts, touch = 0) {
+  let hit = null;
+  outer: for (let i = 0; i < pts.length - 1; i++) for (let j = i + 4; j < pts.length - 1; j++) {
+    if (segCross(pts[i], pts[i + 1], pts[j], pts[j + 1])) { hit = [i, j + 1]; break outer; }
+  }
+  if (!hit && touch > 0) {
+    let best = null;
+    for (let i = 0; i < pts.length; i++) for (let j = i + 8; j < pts.length; j++) {
+      const d = Math.hypot(pts[i][0] - pts[j][0], pts[i][1] - pts[j][1]);
+      if (d < touch && (!best || d < best.d)) best = { d, i, j };
+    }
+    if (best) { hit = [best.i, best.j]; hit.touched = true; }
+  }
+  if (!hit) return null;
+  const [i, j] = hit, loop = pts.slice(i, j + 1);
+  let area = 0;
+  for (let t = 0; t < loop.length; t++) { const a = loop[t], b = loop[(t + 1) % loop.length]; area += a[0] * b[1] - b[0] * a[1]; }
+  const at = [(pts[i][0] + pts[j][0]) / 2, (pts[i][1] + pts[j][1]) / 2];
+  return { i, j, at, sign: Math.sign(area), touched: !!hit.touched, size: Math.max(...loop.map(q => Math.hypot(q[0] - at[0], q[1] - at[1]))) };
+}
 const TPL = {};
 for (const ch of ALL) {
   const raw = STROKES[ch], b = bbox(raw);
+  const absLoopPts = raw.map(s => resample(s.map(p => [p[0] / b.size, p[1] / b.size]), LOOP_N));
   TPL[ch] = {
     raw, box: b,
     norm: normSet(raw),
     abs: raw.map(s => resample(s.map(p => [p[0] / b.size, p[1] / b.size]))),
     lens: raw.map(s => pathLen(s) / b.size),
+    loops: absLoopPts.map(pts => findLoop(pts)),
   };
 }
 function analyze(U, ch) {
@@ -666,7 +697,19 @@ function traceCheck(stroke, ch, k) {
   const T = TPL[ch], u = resample(stroke);
   if (k >= T.abs.length) return { ok: false, reason: 'extra' };
   const d = dist(u, T.abs[k]);
-  if (d < TH.trace) return { ok: true };
+  if (d < TH.trace) {
+    const L = T.loops[k];
+    if (!L) return { ok: true };
+    // 輪っかのある画：形・向き・場所も見る（#34）
+    const v = resample(stroke, LOOP_N);
+    const mine = findLoop(v, TH.loopTouch);
+    if (!mine) return { ok: false, reason: 'loopMissing' };
+    if (mine.sign !== L.sign) return { ok: false, reason: mine.touched ? 'loopMissing' : 'loopDir' }; // 交わっていなければ「輪っかを書いて」
+    if (Math.hypot(mine.at[0] - L.at[0], mine.at[1] - L.at[1]) > TH.loopPlace) return { ok: false, reason: 'loopPlace' };
+    let mx = 0; for (let i = 0; i < u.length; i++) mx = Math.max(mx, Math.hypot(u[i][0] - T.abs[k][i][0], u[i][1] - T.abs[k][i][1]));
+    if (mx > TH.loopMax) return { ok: false, reason: 'loopPlace' };
+    return { ok: true };
+  }
   if (T.lens[k] > TH.minDirLen && dist(rev(u), T.abs[k]) < TH.trace) return { ok: false, reason: 'direction' };
   for (let j = k + 1; j < T.abs.length; j++) if (Math.min(dist(u, T.abs[j]), dist(rev(u), T.abs[j])) < TH.trace) return { ok: false, reason: 'order', which: j };
   return { ok: false, reason: 'miss' };
@@ -1104,6 +1147,9 @@ function onTraceStroke() {
     order: 'じゅんばんが ちがうよ。みどりの まるの ばんごうから かこう',
     miss: 'うすい せんの うえを なぞってね',
     extra: 'もう かけているよ',
+    loopMissing: 'わっかを くるっと かいてね',
+    loopDir: 'まわる むきが ぎゃくだよ。たまと おなじ むきに まわろう',
+    loopPlace: 'わっかの ばしょが ちがうよ。オレンジの ところで まわろう',
   }[r.reason];
   setMsg(text);
   say({
@@ -1111,6 +1157,9 @@ function onTraceStroke() {
     order: '順番が違うよ。緑の丸の番号から書こう。',
     miss: '薄い線の上を、なぞってね。',
     extra: 'もう書けているよ。',
+    loopMissing: '輪っかを、くるっと書いてね。',
+    loopDir: '回る向きが反対だよ。玉と同じ向きに回ろう。',
+    loopPlace: '輪っかの場所が違うよ。オレンジのところで回ろう。',
   }[r.reason]);
   setTimeout(() => { strokes.pop(); drawPad(); }, 450);
 }
@@ -1454,7 +1503,7 @@ window.addEventListener('resize', () => {
   if (session) { stopDemo(); sizePad(); drawPad(); requestAnimationFrame(refitSheet); }
 });
 
-window.__hira = { recognize, traceCheck, TPL, TH, ALL, normSet, resample, glyphXf, glyphFit, drawGlyph, glyphInk, isFontReady: () => fontReady };
+window.__hira = { recognize, traceCheck, findLoop, TPL, TH, ALL, normSet, resample, glyphXf, glyphFit, drawGlyph, glyphInk, isFontReady: () => fontReady };
 setMode(state.mode); updateCount();
 setTimeout(() => {
   respawnAll();
