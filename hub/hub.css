@@ -205,3 +205,8 @@ dialog .row input[type=password], dialog .row input[type=text] { width: 60%; fon
 .eg-btn.sub.primary { background: var(--accent); color: #fff; }
 .o-bar { height: 14px; border-radius: 999px; background: #eee; overflow: hidden; margin: 6px 0; }
 .o-bar span { display: block; height: 100%; width: 0; background: var(--good); transition: width .2s; }
+
+/* やくそく：読み上げ中は押せない（#40） */
+.pr-ok:disabled { background: #cfd6da; color: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.08); }
+.pr-again { position: absolute; top: 10px; right: 10px; width: 60px; height: 60px; border-radius: 50%; background: #eef4ff; font-size: 30px; box-shadow: var(--shadow); }
+.pr-card { padding-right: 84px; padding-left: 84px; }

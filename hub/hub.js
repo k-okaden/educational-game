@@ -235,10 +235,20 @@
     card.style.animation = "none"; void card.offsetWidth; card.style.animation = "";
     EG.renderProgress($("pr-progress"), i, items.length);
     $("pr-progress").style.display = items.length > 1 ? "" : "none";
-    EG.say((first ? `${EG.callName(kid)}、約束できる？ ` : "") + items[i], "ja", { speed: 1.25 });
+    readPromise((first ? `${EG.callName(kid)}、約束できる？ ` : "") + items[i]);
   }
+  /** やくそくを読み上げる。読み終わるまで「うん、やくそく！」は押せない（#40。長くても10秒で押せる） */
+  let prRead = 0;
+  function readPromise(text) {
+    const my = ++prRead, btn = $("pr-ok");
+    const unlock = () => { if (my !== prRead) return; btn.disabled = false; btn.textContent = "🤝 うん、やくそく！"; };
+    if (!EG.settings.voice) { unlock(); return; }
+    btn.disabled = true; btn.textContent = "👂 きいてね";
+    Promise.race([EG.say(text, "ja", { speed: 1.25 }), EG.wait(10000)]).then(unlock, unlock);
+  }
+  $("pr-again").onclick = () => { if (!prState) return; EG.sfx.tap(); readPromise(prState.items[prState.i]); };
   $("pr-ok").onclick = () => {
-    if (!prState) return;
+    if (!prState || $("pr-ok").disabled) return;
     EG.sfx.correct();
     prState.i++;
     if (prState.i < prState.items.length) { renderPromise(false); return; }
