@@ -99,11 +99,17 @@
       if (items[i].value === 1 && !big()) items[i].el.innerHTML = `<span class="num">${total}</span>`;
       word.textContent = EG.numberWord(total);
       EG.sfx.pop(i);
-      await EG.say(EG.numberWord(total), "en", { speed: 1.2 });
+      await EG.say(EG.numberWord(total), "en", { speed: COUNT_SPEED });
       await EG.wait(60);
     }
   }
 
+  const COUNT_SPEED = 1.4; // 数えるときの読む速さ（#39）
+  /** 数えるときに読む数（ぼう=10ずつ、ばら=1ずつ）を 先に用意しておく（Azure のとき 間があかないように） */
+  function prefetchCount(items, speed) {
+    let total = 0;
+    EG.sayPrefetch(items.map((it) => EG.numberWord((total += it.value))), "en", { speed });
+  }
   const numLabel = (v) => `<span class="choice-num">${v}</span><small>${EG.numberWord(v)}</small>`;
   function newBox() { stage.innerHTML = ""; const d = document.createElement("div"); stage.appendChild(d); return d; }
 
@@ -111,6 +117,8 @@
   function howmany(n) {
     const items = drawNumber(newBox(), n, "a");
     EG.say("How many?");
+    prefetchCount(items, COUNT_SPEED);
+    EG.sayPrefetch([EG.numberWord(n) + "!"], "en");
     const [lo, hi] = RANGES[max];
     const opts = EG.makeChoices(n, 3, Math.max(1, lo - 2), hi);
     EG.renderChoices(choicesEl, opts, n, {
@@ -136,6 +144,7 @@
     btn.onclick = () => EG.sayNumber(n);
     box.appendChild(btn);
     EG.wait(300).then(() => EG.sayNumber(n));
+    EG.sayPrefetch([EG.numberWord(n) + "!"], "en");
 
     const [lo, hi] = RANGES[max];
     const opts = EG.makeChoices(n, max === 10 ? 3 : 4, Math.max(1, lo - 2), hi);
@@ -158,6 +167,7 @@
   function tap(n) {
     const box = newBox();
     const items = drawNumber(box, n, "b");
+    prefetchCount(items, 1);
     choicesEl.innerHTML = `<div class="tap-hint">${big() ? "ぼう（10）と ブロックを<br>タップしてね" : "ブロックを タップしてね"}</div>`;
     let counted = 0, done = 0;
     items.forEach(({ el, value }) => {

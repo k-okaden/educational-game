@@ -140,6 +140,9 @@
     eq.innerHTML = `<span class="a">${q.a}</span><span>${CONFIG.sym}</span><span class="b">${q.b}</span><span>=</span><span class="q">?</span>`;
 
     const speakQ = () => EG.say(phrase(q));
+    // 正解したあとに読む文・とびかぞえの数を 先に用意（Azure のとき 間があかないように。#39）
+    EG.sayPrefetch([`${phrase(q)} equals ${EG.numberWord(q.answer)}!`], "en");
+    if (OP === "mul") EG.sayPrefetch(Array.from({ length: q.b }, (_, r) => EG.numberWord(q.a * (r + 1))), "en", { speed: 1.4 });
     eq.onclick = speakQ;
 
     const view = drawers[OP](q);
@@ -344,7 +347,7 @@
             rows[r].tag.classList.add("on");
             rows[r].g.querySelectorAll(".eg-block").forEach((b) => { b.classList.remove("tapped"); void b.offsetWidth; b.classList.add("tapped"); });
             EG.sfx.pop(r * 2);
-            await EG.say(EG.numberWord(n), "en", { speed: 1.2 });
+            await EG.say(EG.numberWord(n), "en", { speed: 1.4 });
           }
         },
       };

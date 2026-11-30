@@ -21,7 +21,7 @@
   - Firebase の設定値・おうちID・合言葉はリポジトリに書かない（各端末の localStorage のみ）。
   - Firestore ルールにゲームごとの項目は書かない。ゲームを増やしても Firebase 側の変更が要らないよう、ゲームのデータは `EG.stars` / `EG.save` 経由で保存する。
   - 同期のしくみ・設定手順は `docs/cloud-sync.md`、セキュリティルールは `firestore.rules`。
-  - 自然な読み上げ（#35）：クラウド保存の家庭が Azure AI Speech（F0）のキーを設定すると、`EG.say` が Azure で読む（音声は端末の Cache Storage `eg-tts` に保存して使い回す。だめなら端末の声）。Microsoft に送るのは読み上げる文だけ。子どもの名前を含む文は、設定でオンにしたときだけ送る。手順は `docs/azure-tts.md`。読み上げは必ず `EG.say` を通す（ゲームで speechSynthesis を直接使わない）。
+  - 自然な読み上げ（#35）：クラウド保存の家庭が Azure AI Speech（F0）のキーを設定すると、`EG.say` が Azure で読む（音声は端末の Cache Storage `eg-tts` に保存して使い回す。だめなら端末の声）。Microsoft に送るのは読み上げる文だけ。子どもの名前を含む文も はじめは送る（#38、保護者が おとなメニューで外せる）。数をつぎつぎ読むときは `EG.sayPrefetch` で先に用意する（#39）。手順は `docs/azure-tts.md`。読み上げは必ず `EG.say` を通す（ゲームで speechSynthesis を直接使わない）。
 - ゲーム画面は `EG.mountHeader()` を呼ぶ（「だれが あそぶ？」を通っていなければトップへ戻す）。
 - やくそく（#29）：こどもを選んだあと、その日はじめて／設定の時間（標準60分）遊んでいなかったら「やくそく」を出す（`EG.promise`）。文と時間は おとなメニュー「やくそく」で変えられる（端末ごとの設定）。名前を呼ぶときは `EG.callName(kid)`（よびかた：なし／くん／ちゃん／さん。名前から性別を決めつけない）。
 

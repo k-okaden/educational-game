@@ -86,7 +86,8 @@ offline-files.js      オフライン用に保存するファイルの一覧（t
 | 関数 | 説明 |
 | --- | --- |
 | `EG.mountHeader({ title })` | 🏠ボタン・タイトル・⭐数のヘッダー |
-| `EG.say(text, "en" \| "ja")` | 読み上げ（Promise） |
+| `EG.say(text, "en" \| "ja")` | 読み上げ（Promise）。Azure が設定されていれば自然な声 |
+| `EG.sayPrefetch([文…], lang, { speed })` | これから読む文を先に用意（数を続けて読むとき） |
 | `EG.numberWord(n)` / `EG.sayNumber(n)` | 7 → "seven" |
 | `EG.sfx.tap/correct/wrong/fanfare/pop(i)/cheer(big)` | 効果音（音声ファイル不要）。`cheer` は歓声「わーっ！」 |
 | `EG.renderBlocks(el, [{count, color}], opt)` | ブロックを5こずつ並べる |

@@ -248,21 +248,37 @@
   // ---------- 自然な読み上げ（Azure AI Speech、#35） ----------
   // 設定は「おうち」に保存され（cloud.js が eg.tts に写す）、ログインしている家庭だけが使う。
   // 一度読んだ文の音声は この端末の Cache Storage に保存して使い回す。だめなときは端末の声。
-  const TTS_KEY = "eg.tts"; // { key, region, jaVoice, enVoice, en: 英語も, names: 名前を含む文も }
+  const TTS_KEY = "eg.tts"; // { key, region, jaVoice, enVoice, en: 英語も, names: 名前を含む文も, namesAsked: 名前の設定を選んだか }
   const TTS_CACHE = "eg-tts";
   const xmlEsc = (t) => String(t).replace(/[<>&'"]/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]));
   let ttsSource = null, ttsToken = 0;
+  const ttsMemo = new Map(); // 音にもどした音声（前後の無音を削ったもの）を おぼえておく
+  /** 音声の前後の無音を削る（数を つぎつぎ読むときの 間をへらす。#39） */
+  function trimSilence(ac, ab) {
+    const d = ab.getChannelData(0), th = 0.01;
+    let a = 0, z = d.length - 1;
+    while (a < d.length && Math.abs(d[a]) < th) a++;
+    while (z > a && Math.abs(d[z]) < th) z--;
+    a = Math.max(0, a - Math.round(ab.sampleRate * 0.02));
+    z = Math.min(d.length - 1, z + Math.round(ab.sampleRate * 0.04));
+    if (z - a < ab.sampleRate * 0.05 || (a === 0 && z === d.length - 1)) return ab;
+    const out = ac.createBuffer(ab.numberOfChannels, z - a + 1, ab.sampleRate);
+    for (let ch = 0; ch < ab.numberOfChannels; ch++) out.getChannelData(ch).set(ab.getChannelData(ch).subarray(a, z + 1));
+    return out;
+  }
   EG.tts = {
     JA_VOICES: [["ja-JP-NanamiNeural", "ななみ（女性）"], ["ja-JP-AoiNeural", "あおい（女の子）"], ["ja-JP-MayuNeural", "まゆ（女性）"], ["ja-JP-ShioriNeural", "しおり（女性）"], ["ja-JP-KeitaNeural", "けいた（男性）"], ["ja-JP-DaichiNeural", "だいち（男性）"], ["ja-JP-NaokiNeural", "なおき（男性）"]],
     EN_VOICES: [["en-US-AnaNeural", "Ana（女の子）"], ["en-US-JennyNeural", "Jenny（女性）"], ["en-US-AriaNeural", "Aria（女性）"], ["en-US-GuyNeural", "Guy（男性）"], ["en-GB-MaisieNeural", "Maisie（女の子・イギリス）"]],
     conf() { return safeJSON(localStorage.getItem(TTS_KEY)); },
     setLocal(c) { if (c && c.key) safeSet(TTS_KEY, JSON.stringify(c)); else { try { localStorage.removeItem(TTS_KEY); } catch { /* noop */ } } },
     lastError: "",
+    /** 名前を含む文も Azure で読むか（はじめはオン。保護者が外せる。#38） */
+    namesOn(c = this.conf()) { return c.namesAsked ? !!c.names : true; },
     /** この文を Azure で読むか */
     usable(text, lang, c = this.conf()) {
       if (!c.key || !c.region || EG.mode.get() !== "cloud") return false;
       if (lang !== "ja" && c.en === false) return false;
-      if (!c.names && EG.profiles && EG.profiles.list().some((k) => k.name && text.includes(k.name))) return false; // 名前は送らない設定
+      if (!this.namesOn(c) && EG.profiles && EG.profiles.list().some((k) => k.name && text.includes(k.name))) return false; // 名前は送らない設定
       return true;
     },
     stop() { ttsToken++; if (ttsSource) { try { ttsSource.stop(); } catch { /* noop */ } ttsSource = null; } },
@@ -295,15 +311,36 @@
       if (store) store.put(id, new Response(buf.slice(0), { headers: { "Content-Type": "audio/mpeg" } })).catch(() => {});
       return buf;
     },
+    /** 音にもどした音声（取ってくる → 音にもどす → 前後の無音を削る）。同じ文は おぼえておいたものを使う */
+    decoded(text, lang, rate, c = this.conf()) {
+      const id = [c.key ? c.key.slice(-4) : "", lang === "ja" ? c.jaVoice : c.enVoice, Math.round((rate - 1) * 100), text].join("|");
+      if (ttsMemo.has(id)) return ttsMemo.get(id);
+      if (ttsMemo.size > 400) ttsMemo.clear();
+      const p = (async () => {
+        const buf = await this.fetchAudio(text, lang, rate, c);
+        const ac = audio();
+        if (!ac) throw new Error("音を出せません");
+        const ab = await new Promise((ok, ng) => { try { const pr = ac.decodeAudioData(buf, ok, ng); if (pr && pr.then) pr.then(ok, ng); } catch (e) { ng(e); } });
+        return trimSilence(ac, ab);
+      })();
+      ttsMemo.set(id, p);
+      p.catch(() => ttsMemo.delete(id));
+      return p;
+    },
+    /** これから読む文を 先に用意しておく（数を数えるとき など。#39） */
+    prefetch(texts, lang, rate) {
+      const c = this.conf(), list = [...new Set(texts)].filter((t) => this.usable(t, lang, c));
+      let i = 0;
+      const worker = async () => { while (i < list.length) { const t = list[i++]; try { await this.decoded(t, lang, rate, c); } catch { return; } } };
+      for (let k = 0; k < 4; k++) worker();
+    },
     /** Azure で読み上げる（終わったら resolve） */
     async speak(text, lang, rate, c) {
       const my = ++ttsToken;
-      const buf = await this.fetchAudio(text, lang, rate, c);
+      const ab = await this.decoded(text, lang, rate, c);
       if (my !== ttsToken) return; // あとから別の読み上げが始まった
       const ac = audio();
       if (!ac) throw new Error("音を出せません");
-      const ab = await new Promise((ok, ng) => { try { const pr = ac.decodeAudioData(buf, ok, ng); if (pr && pr.then) pr.then(ok, ng); } catch (e) { ng(e); } });
-      if (my !== ttsToken) return;
       await new Promise((resolve) => {
         const src = ac.createBufferSource();
         src.buffer = ab; src.connect(ac.destination);
@@ -342,6 +379,11 @@
     });
   };
   EG.sayNumber = (n) => EG.say(EG.numberWord(n));
+  /** これから EG.say で読む文を 先に用意する（Azure を使っているときだけ。数を つぎつぎ読むとき用） */
+  EG.sayPrefetch = (texts, lang = "en", { speed = 1 } = {}) => {
+    if (!EG.settings.voice) return;
+    EG.tts.prefetch(texts, lang, Math.min(1.5, Math.max(0.4, EG.settings.rate * speed)));
+  };
 
   // ---------- 効果音（Web Audio、音声ファイル不要） ----------
   let ctx = null;

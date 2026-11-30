@@ -421,12 +421,12 @@
     fill($("t-ja"), EG.tts.JA_VOICES, c.jaVoice);
     fill($("t-en"), EG.tts.EN_VOICES, c.enVoice);
     $("t-enon").checked = c.en !== false;
-    $("t-names").checked = !!c.names;
+    $("t-names").checked = EG.tts.namesOn(c);
     $("t-msg").textContent = EG.tts.lastError ? "前回のエラー：" + EG.tts.lastError : ""; $("t-msg").style.color = "";
   }
   const ttsForm = () => ({
     key: $("t-key").value.trim(), region: ($("t-region").value.trim() || "japaneast").toLowerCase(),
-    jaVoice: $("t-ja").value, enVoice: $("t-en").value, en: $("t-enon").checked, names: $("t-names").checked,
+    jaVoice: $("t-ja").value, enVoice: $("t-en").value, en: $("t-enon").checked, names: $("t-names").checked, namesAsked: true,
   });
   async function ttsTest(lang) {
     const c = ttsForm();
