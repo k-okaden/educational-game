@@ -378,6 +378,8 @@
       } catch { resolve(); }
     });
   };
+  /** 読み上げを止める（画面を閉じたとき など） */
+  EG.hush = () => { EG.tts.stop(); if (hasSpeech) { try { speechSynthesis.cancel(); } catch { /* noop */ } } };
   EG.sayNumber = (n) => EG.say(EG.numberWord(n));
   /** これから EG.say で読む文を 先に用意する（Azure を使っているときだけ。数を つぎつぎ読むとき用） */
   EG.sayPrefetch = (texts, lang = "en", { speed = 1 } = {}) => {

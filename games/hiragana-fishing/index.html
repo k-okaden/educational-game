@@ -239,6 +239,10 @@ a { color: var(--shark); }
 .fact h4 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 900; letter-spacing: .05em; }
 .fact p { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.5; }
 .fact.trivia { background: #fff3d6; }
+#zkDetail [data-say] { cursor: pointer; transition: box-shadow .15s; }
+#zkDetail .reading { box-shadow: 0 0 0 4px var(--accent); }
+.dt-name.reading, .dt-photo.reading { border-radius: 14px; }
+.dt-hint { font-size: 14px; font-weight: 700; color: var(--muted); }
 .cmp { display: grid; gap: 6px; margin-top: 6px; }
 .cmp-row { display: grid; grid-template-columns: 4.5em 1fr; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; }
 .cmp-track { display: flex; align-items: center; gap: 4px; min-width: 0; }
@@ -712,58 +716,92 @@ function traceCheck(stroke, ch, k) {
 const app = $('#app'), sea = $('#sea'), fishLayer = $('#fishLayer');
 const LANES = 5;
 let fishes = [];
+let lanes = []; // レーンごとの 向きと 速さ（同じレーンの生き物は 同じ向き・同じ速さで泳ぐ）
 let busy = false;
 
+/* 海の生き物（#43）：1本のレーンに2匹ずつ（せまい画面は1匹）。画面の外に出たら 別の生き物に入れかわる */
 function laneY(i) { return sea.clientHeight * (0.04 + i * (0.72 / (LANES - 1))); }
-function enabledLetters() { return state.rows.flatMap(r => ROWS[r] || []).filter(ch => ch && BY_LETTER[ch]); }
+function perLane() { return sea.clientWidth >= 560 ? 2 : 1; }
+function capacity() { return LANES * perLane(); }
+const PATH_IN = 150, PATH_OUT = 40; // 画面の外の はしから はしまで
+function period() { return sea.clientWidth + PATH_IN + PATH_OUT; }
+function posX(f) { return lanes[f.lane].dir > 0 ? f.s - PATH_IN : sea.clientWidth + PATH_OUT - f.s; }
 function stars(ch) { const p = state.progress[ch] || {}; return (p.trace ? 1 : 0) + (p.look ? 1 : 0) + (p.listen ? 1 : 0); }
-function pickCreature() {
-  const on = new Set(fishes.map(f => f.data.id));
-  const pool = enabledLetters().flatMap(ch => BY_LETTER[ch]).filter(c => !on.has(c.id));
+function enabledLetters() { return state.rows.flatMap(r => ROWS[r] || []).filter(ch => ch && BY_LETTER[ch]); }
+/** 選べる文字の生き物から ランダムに1つ（まだ釣っていない生き物は2倍 出やすい）。海にいる生き物とは かぶらない */
+function pickCreature(except) {
+  const on = new Set(fishes.filter(f => f !== except).map(f => f.data.id));
+  if (except) on.add(except.data.id); // 入れかわるときは 別の生き物に
+  let pool = enabledLetters().flatMap(ch => BY_LETTER[ch]).filter(c => !on.has(c.id));
   if (!pool.length) return null;
-  const w = pool.map(c => (state.caught[c.id] ? 1 : 3) / (1 + stars(c.ch)) / BY_LETTER[c.ch].length);
+  const w = pool.map(c => state.caught[c.id] ? 1 : 2);
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
   return pool[pool.length - 1];
 }
 function tagText(c) { return state.mode === 'listen' ? '？' : c.ch; }
-function spawn(initial) {
-  const used = new Set(fishes.map(f => f.lane));
-  const free = [...Array(LANES).keys()].filter(i => !used.has(i));
-  if (!free.length) return;
-  const data = pickCreature(); if (!data) return;
-  const lane = free[Math.floor(Math.random() * free.length)];
-  const el = document.createElement('button');
-  el.className = 'fish' + (data.small || data.size <= 10 ? ' small' : data.size >= 500 ? ' big' : '');
-  el.setAttribute('aria-label', state.mode === 'listen' ? 'いきもの' : data.ch);
-  el.innerHTML = `<span class="body"${data.filter ? ` style="filter:${data.filter}"` : ''}>${data.emoji}</span><span class="tag">${tagText(data)}</span>`;
-  const W = sea.clientWidth, dir = Math.random() < .5 ? -1 : 1;
-  const f = {
-    el, data, lane, body: el.querySelector('.body'), tag: el.querySelector('.tag'),
-    x: initial ? 20 + Math.random() * Math.max(40, W - 160) : (dir > 0 ? -130 : W + 30),
-    y: laneY(lane), vx: dir * (22 + Math.random() * 30), phase: Math.random() * 6, paused: false, hooked: false,
-  };
-  el.addEventListener('click', () => onFishTap(f));
-  fishLayer.appendChild(el);
-  fishes.push(f);
+function dress(f, data) {
+  f.data = data;
+  f.el.className = 'fish' + (data.small || data.size <= 10 ? ' small' : data.size >= 500 ? ' big' : '');
+  f.el.setAttribute('aria-label', state.mode === 'listen' ? 'いきもの' : data.ch);
+  f.el.innerHTML = `<span class="body"${data.filter ? ` style="filter:${data.filter}"` : ''}>${data.emoji}</span><span class="tag">${tagText(data)}</span>`;
+  f.body = f.el.querySelector('.body'); f.tag = f.el.querySelector('.tag');
 }
-function respawnAll() { for (const f of fishes) f.el.remove(); fishes = []; for (let i = 0; i < LANES; i++) spawn(true); }
+const laneFish = (i, except) => fishes.filter(m => m.lane === i && m !== except && !m.hooked);
+/** あいている レーンに 生き物を足す。initial のときは 画面の中に ならべ、ふだんは 画面の外から 入ってくる */
+function fill(initial) {
+  const P = period();
+  while (fishes.length < capacity()) {
+    const lanesOpen = [...Array(LANES).keys()].filter(i => fishes.filter(m => m.lane === i).length < perLane());
+    // 入り口の近くに 別の生き物がいる レーンには まだ入れない
+    const ok = initial ? lanesOpen : lanesOpen.filter(i => laneFish(i).every(m => m.s > 220 && m.s < P - 120));
+    if (!ok.length) return;
+    const min = Math.min(...ok.map(i => fishes.filter(m => m.lane === i).length));
+    const cand = ok.filter(i => fishes.filter(m => m.lane === i).length === min);
+    const lane = cand[Math.floor(Math.random() * cand.length)];
+    const data = pickCreature(); if (!data) return;
+    let s = 0;
+    if (initial) {
+      const mate = laneFish(lane)[0];
+      s = mate ? (mate.s + P / 2) % P : PATH_IN + 20 + Math.random() * Math.max(40, sea.clientWidth - 160);
+    }
+    const el = document.createElement('button');
+    const f = { el, lane, s, y: laneY(lane), phase: Math.random() * 6, paused: false, hooked: false };
+    dress(f, data);
+    el.addEventListener('click', () => onFishTap(f));
+    fishLayer.appendChild(el);
+    fishes.push(f);
+  }
+}
+function respawnAll() {
+  for (const f of fishes) f.el.remove();
+  fishes = [];
+  lanes = [...Array(LANES).keys()].map(() => ({ dir: Math.random() < .5 ? -1 : 1, speed: 26 + Math.random() * 28 }));
+  fill(true);
+}
 function refreshTags() { for (const f of fishes) { f.tag.textContent = tagText(f.data); f.el.setAttribute('aria-label', state.mode === 'listen' ? 'いきもの' : f.data.ch); } }
 
-let last = performance.now();
+let last = performance.now(), fillAt = 0;
 function tick(t) {
   const dt = Math.min(.05, (t - last) / 1000); last = t;
-  const W = sea.clientWidth;
+  const P = period();
   for (const f of fishes) {
     if (f.hooked) continue;
     if (!f.paused) {
-      f.x += f.vx * dt;
-      if ((f.x < -150 && f.vx < 0) || (f.x > W + 40 && f.vx > 0)) { f.vx = -f.vx; f.y = laneY(f.lane); }
+      let v = lanes[f.lane].speed;
+      const mates = laneFish(f.lane, f);
+      if (mates.length) { // 前の生き物と 間をあける（近いときは ゆっくり、すごく近いときは 待つ）
+        const gap = Math.min(...mates.map(m => (m.s - f.s + P) % P));
+        if (gap < 130) v = 0; else if (gap < P / (mates.length + 1) * .9) v *= .55;
+      }
+      f.s += v * dt;
+      if (f.s >= P) { f.s -= P; f.y = laneY(f.lane); const d = pickCreature(f); if (d) dress(f, d); }
       f.phase += dt * 2.2;
     }
-    f.el.style.transform = `translate(${f.x}px, ${f.y + Math.sin(f.phase) * 6}px)`;
-    f.body.style.transform = f.vx > 0 ? 'scaleX(-1)' : '';
+    f.el.style.transform = `translate(${posX(f)}px, ${f.y + Math.sin(f.phase) * 6}px)`;
+    f.body.style.transform = lanes[f.lane].dir > 0 ? 'scaleX(-1)' : '';
   }
+  if (t > fillAt) { fillAt = t + 800; if (lanes.length && fishes.length < capacity()) fill(false); }
   if (!reeling) drawIdleLine();
   requestAnimationFrame(tick);
 }
@@ -1270,7 +1308,7 @@ function finishCatch() {
   if (!catchFish) return;
   hideOverlay(catchOv);
   catchFish.el.remove(); fishes = fishes.filter(x => x !== catchFish);
-  catchFish = null; spawn(false); busy = false;
+  catchFish = null; fill(false); busy = false;
 }
 $('#catchNext').addEventListener('click', finishCatch);
 $('#catchZukan').addEventListener('click', () => { const id = catchFish && catchFish.data.id; finishCatch(); openZukan(id); });
@@ -1334,35 +1372,70 @@ function showDetail(id) {
     const cr = CREDITS[c.id];
     const max = Math.max(KID_CM, c.size);
     box.innerHTML = `
-      <div style="display:flex;gap:10px;margin-bottom:12px"><button class="pill alt" id="dtBack">← もどる</button><button class="pill alt" id="dtSay">🔊 よみあげ</button></div>
+      <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center"><button class="pill alt" id="dtBack">← もどる</button><button class="pill alt" id="dtSay" data-say="all">🔊 ぜんぶ よむ</button><span class="dt-hint">さわった ところを よむよ</span></div>
       <div class="detail">
         <div>
-          <div class="dt-photo">${photoHTML(c)}</div>
+          <div class="dt-photo" data-say="name">${photoHTML(c)}</div>
           ${cr ? `<div class="dt-credit">しゃしん: ${escapeHTML(cr.artist)} / ${escapeHTML(cr.license)} / <a href="${cr.source}" target="_blank" rel="noopener">Wikimedia Commons</a></div>` : ''}
         </div>
         <div>
           <span class="dt-group ${c.group}">${GROUPS[c.group]}</span>
-          <h3 class="dt-name">${nameHTML(c)}</h3>
+          <h3 class="dt-name" data-say="name">${nameHTML(c)}</h3>
           <div class="facts">
-            <div class="fact"><h4>おおきさ${c.sizeNote ? `（${c.sizeNote}）` : ''}</h4><p>やく ${sizeText(c.size)}</p>
+            <div class="fact" data-say="size"><h4>🔊 おおきさ${c.sizeNote ? `（${c.sizeNote}）` : ''}</h4><p>やく ${sizeText(c.size)}</p>
               <div class="cmp">
                 <div class="cmp-row"><span>きみ</span><span class="cmp-track"><span class="bar kid" style="width:${KID_CM / max * 82}%"></span><span class="ic">🧒</span></span></div>
                 <div class="cmp-row"><span>${c.name.length > 5 ? c.name.slice(0, 4) + '…' : c.name}</span><span class="cmp-track"><span class="bar it" style="width:${c.size / max * 82}%"></span><span class="ic"${c.filter ? ` style="filter:${c.filter}"` : ''}>${c.emoji}</span></span></div>
               </div>
               <div class="cmp-say">${compareText(c.size)}</div>
             </div>
-            <div class="fact"><h4>すんでいる ところ</h4><p>${c.where}</p></div>
-            <div class="fact"><h4>たべもの</h4><p>${c.food}</p></div>
-            <div class="fact trivia"><h4>まめちしき</h4><p>${c.fact}</p></div>
-            <div class="fact"><h4>つった かいすう</h4><p>${n}かい</p></div>
+            <div class="fact" data-say="where"><h4>🔊 すんでいる ところ</h4><p>${c.where}</p></div>
+            <div class="fact" data-say="food"><h4>🔊 たべもの</h4><p>${c.food}</p></div>
+            <div class="fact trivia" data-say="fact"><h4>🔊 まめちしき</h4><p>${c.fact}</p></div>
+            <div class="fact" data-say="count"><h4>🔊 つった かいすう</h4><p>${n}かい</p></div>
           </div>
         </div>
       </div>`;
-    $('#dtSay').addEventListener('click', () => say(`${toKata(c.name)}。${c.speak || c.fact}`));
+    const parts = detailSpeech(c, n);
+    box.querySelectorAll('[data-say]').forEach(el => el.addEventListener('click', () => {
+      const k = el.dataset.say;
+      sayPart(k, k === 'all' ? ['name', 'size', 'where', 'food', 'fact'].map(x => parts[x]) : [parts[k]]);
+    }));
   }
   $('#zkList').style.display = 'none'; outer.style.display = '';
-  $('#dtBack').addEventListener('click', () => { outer.style.display = 'none'; $('#zkList').style.display = 'contents'; renderZukanList(); });
+  $('#dtBack').addEventListener('click', () => { stopPart(); outer.style.display = 'none'; $('#zkList').style.display = 'contents'; renderZukanList(); });
 }
+/* ずかんの読み上げ（#43）：さわった ところを読む。読んでいる間に 同じところを押しても 止めずに最後まで読む */
+const COMPARE_SPEAK = { palm: '君の手のひらに乗るくらい', smaller: '君より小さい', same: '君と同じくらい' };
+function compareSpeak(cm) {
+  if (cm <= 12) return COMPARE_SPEAK.palm;
+  if (cm < KID_CM * .7) return COMPARE_SPEAK.smaller;
+  if (cm <= KID_CM * 1.4) return COMPARE_SPEAK.same;
+  return `君の約${Math.round(cm / KID_CM)}倍！`;
+}
+const flat = t => String(t).replace(/\s+/g, ''); // ひらがな＋スペースのまま読むと 区切りで止まるので つなげる
+function detailSpeech(c, n) {
+  return {
+    name: `${toKata(c.name)}。`,
+    size: `大きさは、約${sizeText(c.size)}。${compareSpeak(c.size)}。`,
+    where: `住んでいるところは、${flat(c.where)}。`,
+    food: `食べ物は、${flat(c.food)}。`,
+    fact: c.speak || flat(c.fact),
+    count: `釣った回数は、${n}回。`,
+  };
+}
+let partKey = null, partGen = 0;
+function markPart(k) { document.querySelectorAll('#zkDetail [data-say]').forEach(el => el.classList.toggle('reading', el.dataset.say === k)); }
+async function sayPart(k, texts) {
+  if (partKey === k) return; // 連打しても 読み直さない
+  const my = ++partGen; partKey = k; markPart(k);
+  for (let i = 0; i < texts.length; i++) {
+    await EG.say(texts[i], 'ja', { speed: .95 / EG.settings.rate, interrupt: i === 0 });
+    if (my !== partGen) return; // 別のところが押された
+  }
+  partKey = null; markPart(null);
+}
+function stopPart() { if (partKey) { partGen++; partKey = null; markPart(null); EG.hush(); } }
 function escapeHTML(s) { return String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch])); }
 function openZukan(id) {
   busy = true;
@@ -1377,7 +1450,7 @@ $('#zkChips').addEventListener('click', e => { const b = e.target.closest('butto
 $('#zkPrev').addEventListener('click', () => { sfx.tap(); zkPageIdx--; renderZukanList(); });
 $('#zkNext').addEventListener('click', () => { sfx.tap(); zkPageIdx++; renderZukanList(); });
 $('#zukanBtn').addEventListener('click', () => { if (busy) return; audio(); sfx.tap(); openZukan(); });
-$('#closeZukan').addEventListener('click', () => { hideOverlay($('#zukan')); busy = false; });
+$('#closeZukan').addEventListener('click', () => { stopPart(); hideOverlay($('#zukan')); busy = false; });
 
 $('#creditsBtn').addEventListener('click', () => {
   const rows = CREATURES.filter(c => CREDITS[c.id]).map(c => {
@@ -1493,10 +1566,11 @@ window.addEventListener('resize', () => {
   if (!$('#zukan').hidden && $('#zkList').style.display !== 'none') renderZukanList();
   if (!$('#credits').hidden) paginateCredits();
   for (const f of fishes) f.y = laneY(f.lane);
+  fill(false);
   if (session) { stopDemo(); sizePad(); drawPad(); requestAnimationFrame(refitSheet); }
 });
 
-window.__hira = { recognize, traceCheck, findLoop, TPL, TH, ALL, normSet, resample, glyphXf, glyphFit, drawGlyph, glyphInk, isFontReady: () => fontReady };
+window.__hira = { sea: () => ({ fishes, lanes, period: period(), capacity: capacity() }), state, updateCount, recognize, traceCheck, findLoop, TPL, TH, ALL, normSet, resample, glyphXf, glyphFit, drawGlyph, glyphInk, isFontReady: () => fontReady };
 setMode(state.mode); updateCount();
 setTimeout(() => {
   respawnAll();
