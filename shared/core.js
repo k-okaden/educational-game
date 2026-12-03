@@ -173,7 +173,8 @@
   // promise：遊び始める前の「やくそく」（#29）。gapMin 分 遊んでいなかったら、または その日はじめてなら出す
   const DEFAULT_PROMISES = ["ギャーギャーしてませんか？", "おわりと言ったら おわれますか？"];
   const defaults = { v: SETTINGS_VERSION, sound: true, cheer: true, voice: true, rate: 0.75, voiceURI: "", jaVoiceURI: "",
-    promise: { on: true, gapMin: 60, items: DEFAULT_PROMISES.slice() } };
+    promise: { on: true, gapMin: 60, items: DEFAULT_PROMISES.slice() },
+    dev: false }; // dev：作りかけのゲーム（registry.js の dev: true）を この端末だけ表示する（#44）
   const stored = safeJSON(localStorage.getItem(SETTINGS_KEY));
   if (stored.v !== SETTINGS_VERSION) delete stored.rate;
   EG.settings = Object.assign({}, defaults, stored, { v: SETTINGS_VERSION });
@@ -181,6 +182,8 @@
   if (!Array.isArray(EG.settings.promise.items)) EG.settings.promise.items = DEFAULT_PROMISES.slice();
   EG.DEFAULT_PROMISES = DEFAULT_PROMISES;
   EG.saveSettings = () => safeSet(SETTINGS_KEY, JSON.stringify(EG.settings));
+  /** registry.js の項目を出してよいか（hidden は出さない。dev は dev モードの端末だけ） */
+  EG.listed = (g) => !g.hidden && (!g.dev || !!EG.settings.dev);
 
   function safeJSON(s) { try { return JSON.parse(s) || {}; } catch { return {}; } }
   function safeSet(k, v) { try { localStorage.setItem(k, v); } catch { /* プライベートモード等 */ } }

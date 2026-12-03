@@ -12,11 +12,15 @@
  *   category: どのメニューに入れるか（"sansu" さんすう ／ "kokugo" こくご。EG_CATEGORIES の id）
  *   tags    : 分類（"かず" "えいご" など。将来の絞り込み用）
  *   hidden  : true にすると一覧に出ない（作りかけのとき用）
+ *   dev     : true にすると、おとなメニュー「端末」で dev モードをオンにした端末だけに出る（#44）
+ * EG_CATEGORIES に href を書くと、ゲーム一覧を通らずに そのページを開く
  */
 /* さいしょのメニュー（さんすう・こくご）。ふやすときは ここに足して、ゲームの category に id を書く */
 window.EG_CATEGORIES = [
   { id: "sansu", title: "さんすう", sub: "かず・けいさん", emoji: "🔢", color: "#4f8ff7" },
   { id: "kokugo", title: "こくご", sub: "ひらがな", symbol: "あ", color: "#ff6fa5" },
+  // ごはん モンスター（#44）：作りかけ。おとなメニュー「端末」の dev モードをオンにした端末だけに出る
+  { id: "gohan-monster", title: "ごはん モンスター", sub: "たべて そだてよう", emoji: "🥚", color: "#f0a030", href: "games/gohan-monster/index.html", dev: true },
 ];
 
 window.EG_GAMES = [

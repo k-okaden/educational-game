@@ -210,3 +210,6 @@ dialog .row input[type=password], dialog .row input[type=text] { width: 60%; fon
 .pr-ok:disabled { background: #cfd6da; color: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.08); }
 .pr-again { position: absolute; top: 10px; right: 10px; width: 60px; height: 60px; border-radius: 50%; background: #eef4ff; font-size: 30px; box-shadow: var(--shadow); }
 .pr-card { padding-right: 84px; padding-left: 84px; }
+
+/* dev モードの端末だけに出る 作りかけのゲーム（#44） */
+.card .devtag { position: absolute; top: 8%; left: 8%; background: #3b2f2a; color: #fff; border-radius: 10px; padding: 1px 8px; font-weight: 700; font-size: clamp(11px, calc(var(--cell, 200px) * .06), 15px); }

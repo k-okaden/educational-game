@@ -1,0 +1,88 @@
+/* ごはん モンスター（#44） */
+#kidView, #adultView { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: calc(var(--u) * 1.2); }
+
+/* ---- こどもの画面 ---- */
+.gm-bar { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+.gm-chip { background: #fff; border-radius: 999px; padding: 6px 16px; font-weight: 800; font-size: clamp(18px, calc(var(--u) * 3), 28px); box-shadow: var(--shadow); white-space: nowrap; }
+.gm-hearts { font-weight: 800; font-size: clamp(14px, calc(var(--u) * 2.2), 22px); color: var(--ink-soft); white-space: nowrap; }
+.gm-hearts span { color: #e8d9cc; margin-left: 2px; }
+.gm-hearts span.on { color: #ff6f91; }
+.gm-stagebox { flex: 1; min-height: 0; }
+.gm-scene { position: relative; width: 480px; height: 300px; display: flex; align-items: flex-end; justify-content: center; }
+.gm-mon { width: 260px; height: 260px; border: 0; background: none; padding: 0; }
+.gm-mon .gm-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.gm-scene.eating .gm-mon { margin-left: 170px; }
+.gm-mon.bounce { animation: gm-bounce .5s; }
+@keyframes gm-bounce { 30% { transform: translateY(-18px) scale(1.04, .96); } 60% { transform: translateY(0) scale(.96, 1.04); } }
+.gm-svg .gm-body { animation: gm-breathe 3s ease-in-out infinite; transform-origin: 100px 190px; }
+@keyframes gm-breathe { 50% { transform: scale(1.02, .98); } }
+.gm-svg .gm-eyes { animation: gm-blink 4.5s infinite; transform-origin: 100px 106px; }
+@keyframes gm-blink { 0%, 94%, 100% { transform: scaleY(1); } 97% { transform: scaleY(.1); } }
+.gm-svg .gm-chew { animation: gm-chew .35s infinite alternate; transform-origin: 100px 134px; }
+@keyframes gm-chew { to { transform: scaleY(.3); } }
+.gm-svg .gm-wobble { animation: gm-wobble 2.4s ease-in-out infinite; transform-origin: 100px 184px; }
+@keyframes gm-wobble { 0%, 70%, 100% { transform: rotate(0); } 78% { transform: rotate(-6deg); } 86% { transform: rotate(6deg); } 94% { transform: rotate(-3deg); } }
+.gm-bubble { position: absolute; top: 0; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 22px; padding: 8px 16px; font-weight: 800; font-size: 20px; box-shadow: var(--shadow); white-space: nowrap; z-index: 2; }
+.gm-bubble::after { content: ""; position: absolute; bottom: -10px; left: 50%; margin-left: -10px; border: 10px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.gm-meal { position: absolute; left: 0; bottom: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; z-index: 1; }
+.gm-plate { width: 110px; height: 110px; }
+.gm-left { background: #fff; border-radius: 999px; padding: 4px 12px; font-weight: 800; font-size: 18px; box-shadow: var(--shadow); white-space: nowrap; }
+.gm-fly { position: absolute; left: 50%; top: 40px; font-size: 56px; line-height: 1; z-index: 3; }
+.gm-fly.go { animation: gm-fly .7s ease-in forwards; }
+@keyframes gm-fly { from { transform: translate(-150px, -40px) scale(1.2); } to { transform: translate(-28px, 120px) scale(.5); opacity: .3; } }
+.gm-actions { display: flex; justify-content: center; gap: calc(var(--u) * 2); flex-wrap: nowrap; }
+.gm-act { display: flex; align-items: center; gap: 8px; font-size: clamp(22px, calc(var(--u) * 3.6), 34px); padding: 10px 22px; }
+.gm-act .eg-center { font-size: 1.3em; }
+.gm-act:disabled { opacity: .4; }
+.gm-gear { position: fixed; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); z-index: 5; width: 56px; height: 56px; font-size: 26px; opacity: .7; }
+
+/* おやつ・きせかえ・ごほうび（重ねて出す画面） */
+.gm-sheet { position: fixed; inset: 0; z-index: 20; background: rgba(40, 30, 20, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.gm-card { background: var(--bg); border-radius: var(--radius); padding: 18px; width: min(860px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 10px 0 rgba(0,0,0,.15); }
+.gm-card-head { display: flex; align-items: center; gap: 12px; }
+.gm-card-head h2 { margin: 0; flex: 1; font-size: clamp(24px, calc(var(--u) * 4), 36px); }
+.gm-items { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 10px; }
+.gm-item { min-height: 108px; border: 0; border-radius: 20px; background: #fff; box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-family: inherit; color: var(--ink); }
+.gm-item .em { font-size: 40px; width: 48px; height: 48px; }
+.gm-item .nm { font-weight: 800; font-size: 16px; }
+.gm-item .pr { font-weight: 700; font-size: 14px; color: var(--ink-soft); }
+.gm-item.worn { outline: 4px solid var(--accent); }
+.gm-item.cant { opacity: .45; }
+.gm-note { margin: 0; text-align: center; font-weight: 700; color: var(--ink-soft); min-height: 1.2em; }
+.gm-party { align-items: center; text-align: center; width: min(560px, 100%); }
+.gm-party h2 { margin: 0; font-size: clamp(30px, calc(var(--u) * 5.5), 48px); color: #e8692e; }
+.gm-party-mon { width: min(220px, 34vh); height: min(220px, 34vh); }
+.gm-party-mon .gm-svg { width: 100%; height: 100%; }
+.gm-party-list { list-style: none; margin: 0; padding: 0; font-weight: 800; font-size: clamp(18px, calc(var(--u) * 3), 26px); display: grid; gap: 4px; }
+
+/* ---- おとなの画面（漢字かな交じり） ---- */
+.gm-ahead { display: flex; align-items: center; gap: 12px; padding-top: max(8px, env(safe-area-inset-top)); }
+.gm-ahead h1 { flex: 1; margin: 0; font-size: clamp(18px, calc(var(--u) * 3), 26px); }
+.gm-tabs { display: flex; gap: 8px; }
+.gm-tabs button { flex: 1; min-height: 52px; border: 0; border-radius: 16px; background: #fff; font: inherit; font-weight: 800; font-size: 18px; color: var(--ink-soft); box-shadow: var(--shadow); }
+.gm-tabs button.on { background: var(--ink); color: #fff; }
+.gm-pane { flex: 1; min-height: 0; }
+.gm-pane .eg-fit-inner { padding: 4px; }
+.gm-kids, .gm-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+.gm-kcard { background: #fff; border-radius: 20px; padding: 12px 14px; box-shadow: var(--shadow); border-top: 8px solid var(--kc, #ccc); display: flex; flex-direction: column; gap: 6px; }
+.gm-kname { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 22px; }
+.gm-kic { width: 40px; height: 40px; border-radius: 50%; background: var(--kc); font-size: 24px; }
+.gm-mini { margin-left: auto; width: 56px; height: 56px; }
+.gm-mini .gm-svg { width: 100%; height: 100%; }
+.gm-timer { margin: 0; font-size: 44px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.gm-timer.over { color: #e8692e; }
+.gm-anote { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-soft); }
+.gm-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.gm-abtn { min-height: 52px; padding: 8px 18px; border: 0; border-radius: 16px; background: var(--ink); color: #fff; font: inherit; font-weight: 800; font-size: 18px; }
+.gm-abtn small { display: block; font-size: 12px; font-weight: 600; opacity: .85; }
+.gm-abtn.sub { background: #efe6dc; color: var(--ink); }
+.gm-abtn.tiny { min-height: 36px; padding: 4px 10px; font-size: 14px; }
+.gm-check { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px; min-height: 40px; flex-wrap: wrap; }
+.gm-check input[type=checkbox] { width: 26px; height: 26px; }
+.gm-check select, .gm-text { font: inherit; font-size: 16px; padding: 6px 8px; border-radius: 10px; border: 2px solid #e2d6c8; background: #fff; }
+.gm-text { width: 100%; }
+.gm-dev { margin-top: 10px; }
+.gm-score { display: flex; flex-direction: column; gap: 2px; }
+.gm-pick { margin-bottom: 8px; }
+.gm-log { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 16px; }
+.gm-log th, .gm-log td { padding: 6px 8px; border-bottom: 1px solid #eadfd3; text-align: left; }

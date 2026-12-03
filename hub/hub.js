@@ -23,8 +23,9 @@
   const CAT_KEY = "eg.cat";
   const getCat = () => { try { return sessionStorage.getItem(CAT_KEY) || ""; } catch { return ""; } };
   const setCat = (c) => { try { c ? sessionStorage.setItem(CAT_KEY, c) : sessionStorage.removeItem(CAT_KEY); } catch { /* noop */ } };
-  const gamesIn = (cat) => window.EG_GAMES.filter((g) => !g.hidden && (g.category || "sansu") === cat);
-  const fitGames = EG.gridFit(document.getElementById("grid"), () => (getCat() ? gamesIn(getCat()).length : window.EG_CATEGORIES.length), { gap: 24, ratio: 1, max: 300 });
+  const gamesIn = (cat) => window.EG_GAMES.filter((g) => EG.listed(g) && (g.category || "sansu") === cat);
+  const cats = () => window.EG_CATEGORIES.filter(EG.listed);
+  const fitGames = EG.gridFit(document.getElementById("grid"), () => (getCat() ? gamesIn(getCat()).length : cats().length), { gap: 24, ratio: 1, max: 300 });
 
   // ---------- 画面の切りかえ ----------
   let cur = "";
@@ -325,15 +326,16 @@
     chip.querySelector(".nm").textContent = kid.name;
     grid.innerHTML = "";
     const cat = getCat();
-    const catDef = window.EG_CATEGORIES.find((c) => c.id === cat);
+    const catDef = cats().find((c) => c.id === cat && !c.href);
     $("hub-name").textContent = catDef ? catDef.title : "あそびのひろば";
     $("cat-back").hidden = !catDef;
     $("kid-chip").hidden = !!catDef;
     // さいしょは さんすう・こくご の2まい。えらぶと そのゲーム一覧
-    const items = catDef ? gamesIn(cat) : window.EG_CATEGORIES.map((c) => Object.assign({ isCat: true }, c));
+    // href のあるメニュー（ごはんモンスター など）は ゲーム一覧を通らずに そのまま開く
+    const items = catDef ? gamesIn(cat) : cats().map((c) => Object.assign({ isCat: !c.href }, c));
     items.forEach((g, i) => {
       const a = document.createElement("a");
-      a.className = "card" + (g.isCat ? " cat" : "");
+      a.className = "card" + (g.isCat || g.href && !g.category ? " cat" : "") + (g.dev ? " dev" : "");
       if (g.isCat) {
         a.href = "#";
         a.dataset.cat = g.id;
@@ -350,6 +352,7 @@
       if (g.symbol) ic.classList.add("sym");
       a.querySelector(".t").textContent = g.title;
       a.querySelector(".s").textContent = g.sub || "";
+      if (g.dev) a.insertAdjacentHTML("beforeend", '<span class="devtag">dev</span>');
       a.addEventListener("click", () => EG.sfx.tap());
       grid.appendChild(a);
     });
@@ -748,7 +751,14 @@
   window.addEventListener("online", () => { if (isOpen()) fillOffline(); });
   window.addEventListener("offline", () => { if (isOpen()) fillOffline(); });
 
+  // dev モード（#44）：この端末だけ 作りかけのゲームを出す
+  $("o-dev").onchange = (e) => {
+    EG.settings.dev = e.currentTarget.checked; EG.saveSettings();
+    EG.toast(EG.settings.dev ? "開発中のゲームを表示します" : "開発中のゲームを隠しました");
+    if (cur === "games") renderGames();
+  };
   async function fillDebug() {
+    $("o-dev").checked = !!EG.settings.dev;
     fillOffline();
     EG.offline.supported() && EG.offline.list().then((l) => { $("o-size").textContent = (l.bytes / 1024 / 1024).toFixed(1); }).catch(() => {});
     const kid = EG.profiles.current();

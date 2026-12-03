@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>ごはん モンスター</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#fff8ec" />
+  <link rel="stylesheet" href="../../shared/core.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="eg-main">
+    <!-- こどもの画面：モンスターを見る・おやつ・きせかえ -->
+    <section id="kidView" hidden>
+      <div class="gm-bar">
+        <span class="gm-chip" id="coins">🪙 <b>0</b></span>
+        <span class="gm-chip gm-stage-name" id="stageName"></span>
+        <span class="gm-hearts" id="hearts" aria-label="つぎまで"></span>
+      </div>
+      <div class="gm-stagebox" id="stageBox">
+        <div class="gm-scene" id="scene">
+          <div class="gm-bubble" id="bubble" hidden></div>
+          <div class="gm-meal" id="meal" hidden>
+            <svg viewBox="0 0 120 120" class="gm-plate"><circle cx="60" cy="60" r="56" fill="#fff" stroke="#e6d6c3" stroke-width="4"/><path id="plateLeft" fill="#ffb347"/><circle cx="60" cy="60" r="30" fill="none" stroke="#f1e6d8" stroke-width="3"/></svg>
+            <div class="gm-left" id="mealLeft"></div>
+          </div>
+          <button class="gm-mon" id="mon" aria-label="モンスター"></button>
+          <span class="gm-fly" id="fly" hidden></span>
+        </div>
+      </div>
+      <div class="gm-actions" id="actions">
+        <button class="eg-btn gm-act" id="btnSnack"><span class="eg-center">🍪</span>おやつ</button>
+        <button class="eg-btn gm-act" id="btnWear"><span class="eg-center">🎀</span>きせかえ</button>
+        <button class="eg-btn gm-act" id="btnEgg" hidden><span class="eg-center">🥚</span>あたらしい たまご</button>
+      </div>
+    </section>
+
+    <!-- おとなの画面：いただきます・ごちそうさま・採点・記録・設定 -->
+    <section id="adultView" hidden>
+      <div class="gm-ahead">
+        <button class="eg-round-btn" id="aHome" aria-label="トップへ">🏠</button>
+        <h1>ごはん モンスター（大人用）</h1>
+        <button class="gm-abtn sub" id="aToKid">子どもの画面へ</button>
+      </div>
+      <div class="gm-tabs" id="aTabs">
+        <button data-tab="meal" class="on">🍚 ごはん</button>
+        <button data-tab="log">📒 記録</button>
+        <button data-tab="set">⚙️ 設定</button>
+      </div>
+      <div class="gm-pane" id="aPane"></div>
+    </section>
+  </main>
+
+  <!-- おやつ・きせかえ -->
+  <div class="gm-sheet" id="sheet" hidden>
+    <div class="gm-card">
+      <div class="gm-card-head"><h2 id="sheetTitle"></h2><span class="gm-chip" id="sheetCoins"></span><button class="eg-round-btn small" id="sheetClose" aria-label="とじる">✖️</button></div>
+      <div class="gm-items" id="sheetItems"></div>
+      <p class="gm-note" id="sheetNote"></p>
+    </div>
+  </div>
+
+  <!-- ごちそうさま のあとの ごほうび -->
+  <div class="gm-sheet" id="party" hidden>
+    <div class="gm-card gm-party">
+      <h2 id="partyTitle">ごちそうさま！</h2>
+      <div class="gm-party-mon" id="partyMon"></div>
+      <ul class="gm-party-list" id="partyList"></ul>
+      <button class="eg-btn" id="partyOk">やったね！</button>
+    </div>
+  </div>
+
+  <button class="eg-round-btn gm-gear" id="gear" aria-label="おとなメニュー">⚙️</button>
+
+  <script src="../../shared/core.js"></script>
+  <script src="monster.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
