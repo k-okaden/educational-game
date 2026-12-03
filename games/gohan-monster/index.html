@@ -22,10 +22,6 @@
       <div class="gm-stagebox" id="stageBox">
         <div class="gm-scene" id="scene">
           <div class="gm-bubble" id="bubble" hidden></div>
-          <div class="gm-meal" id="meal" hidden>
-            <svg viewBox="0 0 120 120" class="gm-plate"><circle cx="60" cy="60" r="56" fill="#fff" stroke="#e6d6c3" stroke-width="4"/><path id="plateLeft" fill="#ffb347"/><circle cx="60" cy="60" r="30" fill="none" stroke="#f1e6d8" stroke-width="3"/></svg>
-            <div class="gm-left" id="mealLeft"></div>
-          </div>
           <button class="gm-mon" id="mon" aria-label="モンスター"></button>
           <span class="gm-fly" id="fly" hidden></span>
         </div>
@@ -35,6 +31,16 @@
         <button class="eg-btn gm-act" id="btnWear"><span class="eg-center">🎀</span>きせかえ</button>
         <button class="eg-btn gm-act" id="btnEgg" hidden><span class="eg-center">🥚</span>あたらしい たまご</button>
       </div>
+    </section>
+
+    <!-- ごはんの画面（#45）：食卓に置いておく。大人が別の端末で いただきます すると始まる -->
+    <section id="mealView" hidden>
+      <div class="gm-mhead">
+        <button class="eg-round-btn" id="mHome" aria-label="もどる">🏠</button>
+        <h1 id="mealTitle">ごはん まってるよ</h1>
+        <span class="gm-msp"></span>
+      </div>
+      <div class="gm-mealrow" id="mealRow"></div>
     </section>
 
     <!-- おとなの画面：いただきます・ごちそうさま・採点・記録・設定 -->
@@ -67,7 +73,6 @@
     <div class="gm-card gm-party">
       <h2 id="partyTitle">ごちそうさま！</h2>
       <div class="gm-party-mon" id="partyMon"></div>
-      <ul class="gm-party-list" id="partyList"></ul>
       <button class="eg-btn" id="partyOk">やったね！</button>
     </div>
   </div>

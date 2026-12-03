@@ -4,7 +4,7 @@
  *   stage  : 0 たまご / 1 あかちゃん / 2 こども / 3 おとな
  *   species: 0 つの / 1 みみ / 2 はね（こどもと 何代目かで決まる）
  *   wear   : { head, face, body }（ITEMS の id）
- *   mood   : "normal" | "happy" | "eat"
+ *   mood   : "normal" | "happy" | "eat" | "sleep"
  *   leaf   : おとなで 野菜を よく食べたとき、頭に はっぱ
  *   crack  : たまごの ひび（0〜2）
  */
@@ -58,7 +58,9 @@
     const body = color, dark = shade(color, -0.25), belly = shade(color, 0.55), cheek = "#ff8fa3";
     const mouth = mood === "eat"
       ? `<ellipse class="gm-chew" cx="100" cy="134" rx="12" ry="8" fill="#7a2e2e"/>`
-      : mood === "happy"
+      : mood === "sleep"
+        ? `<ellipse cx="100" cy="134" rx="5" ry="4" fill="#5a2e22"/>`
+        : mood === "happy"
         ? `<path d="M84 128 Q100 150 116 128 Z" fill="#7a2e2e"/><path d="M92 138 Q100 146 108 138" fill="#ff8fa3"/>`
         : `<path d="M88 130 Q100 142 112 130" fill="none" stroke="#5a2e22" stroke-width="4" stroke-linecap="round"/>`;
     const feature = [
@@ -92,9 +94,11 @@
         <ellipse cx="100" cy="142" rx="42" ry="34" fill="${belly}"/>
         ${cloth}
         ${sprout}
-        <g class="gm-eyes"><ellipse cx="78" cy="106" rx="13" ry="15" fill="#fff"/><ellipse cx="122" cy="106" rx="13" ry="15" fill="#fff"/>
+        ${mood === "sleep"
+          ? `<path d="M66 108 Q78 116 90 108" fill="none" stroke="#2b2220" stroke-width="4" stroke-linecap="round"/><path d="M110 108 Q122 116 134 108" fill="none" stroke="#2b2220" stroke-width="4" stroke-linecap="round"/>`
+          : `<g class="gm-eyes"><ellipse cx="78" cy="106" rx="13" ry="15" fill="#fff"/><ellipse cx="122" cy="106" rx="13" ry="15" fill="#fff"/>
           <circle cx="${mood === "happy" ? 78 : 80}" cy="108" r="7" fill="#2b2220"/><circle cx="${mood === "happy" ? 122 : 124}" cy="108" r="7" fill="#2b2220"/>
-          <circle cx="82" cy="104" r="2.5" fill="#fff"/><circle cx="126" cy="104" r="2.5" fill="#fff"/></g>
+          <circle cx="82" cy="104" r="2.5" fill="#fff"/><circle cx="126" cy="104" r="2.5" fill="#fff"/></g>`}
         <ellipse cx="62" cy="128" rx="9" ry="6" fill="${cheek}" opacity=".7"/><ellipse cx="138" cy="128" rx="9" ry="6" fill="${cheek}" opacity=".7"/>
         ${mouth}
         ${face}

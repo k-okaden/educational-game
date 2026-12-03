@@ -186,6 +186,11 @@
 
   // ---------- ⑤ だれが あそぶ？ ----------
   function renderWho() {
+    // ごはんモンスターの「ごはんの画面」（#45）：こどもを選ばずに開ける。いまは dev モードの端末だけ
+    const meal = window.EG_CATEGORIES.find((c) => c.id === "gohan-monster");
+    $("who-meal").hidden = !(meal && EG.listed(meal));
+    $("who-sp").hidden = !$("who-meal").hidden;
+    $("who-meal").onclick = () => EG.sfx.tap();
     const box = $("kids");
     box.innerHTML = "";
     EG.profiles.list().forEach((p, i) => {
@@ -756,6 +761,7 @@
     EG.settings.dev = e.currentTarget.checked; EG.saveSettings();
     EG.toast(EG.settings.dev ? "開発中のゲームを表示します" : "開発中のゲームを隠しました");
     if (cur === "games") renderGames();
+    if (cur === "who") renderWho();
   };
   async function fillDebug() {
     $("o-dev").checked = !!EG.settings.dev;

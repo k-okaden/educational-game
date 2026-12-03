@@ -35,8 +35,10 @@
   // 作りかけ：dev モードでない端末では開かない
   if (!EG.settings.dev || !EG.mode.get()) { location.replace(HOME); return; }
   const adultDevice = () => { try { return localStorage.getItem(ADULT_KEY) === "1"; } catch { return false; } };
-  const kid = EG.profiles.current();
-  if (!kid && !adultDevice()) { location.replace(HOME); return; }
+  // ?meal=1：ごはんの画面（#45）。「だれが あそぶ？」から こどもを選ばずに開く。食卓に置いておく画面で、大人が別の端末で いただきます するまで 何も始まらない
+  const mealEntry = new URLSearchParams(location.search).get("meal") === "1";
+  const kid = mealEntry ? null : EG.profiles.current();
+  if (!kid && !adultDevice() && !mealEntry) { location.replace(HOME); return; }
 
   // ---------- データ ----------
   function localEv(pid) {
@@ -93,25 +95,29 @@
   const mmss = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
 
   // ---------- 画面の切りかえ ----------
-  let mode = adultDevice() || !kid ? "adult" : "kid";
+  const back = mealEntry ? "meal" : "kid"; // 大人の画面から もどる先
+  let mode = mealEntry ? "meal" : adultDevice() || !kid ? "adult" : "kid";
   let header = null;
   function setMode(m) {
     mode = m;
     $("kidView").hidden = m !== "kid";
+    $("mealView").hidden = m !== "meal";
     $("adultView").hidden = m !== "adult";
-    $("gear").hidden = m !== "kid";
+    $("gear").hidden = m === "adult";
     if (header) header.hidden = m !== "kid";
-    if (m === "kid") renderKid(); else renderAdult();
+    if (m === "kid") renderKid(); else if (m === "meal") { mealSig = ""; renderMeal(); } else renderAdult();
   }
   if (kid) header = EG.mountHeader({ title: "ごはん モンスター" });
   EG.adultLock($("gear"), () => setMode("adult"));
-  $("aToKid").hidden = !kid;
-  $("aToKid").onclick = () => { EG.sfx.tap(); setMode("kid"); };
+  $("aToKid").hidden = back === "kid" && !kid;
+  $("aToKid").textContent = back === "meal" ? "ごはんの画面へ" : "子どもの画面へ";
+  $("aToKid").onclick = () => { EG.sfx.tap(); setMode(back); };
+  $("mHome").onclick = () => { EG.sfx.tap(); location.href = HOME; };
   $("aHome").onclick = () => { EG.sfx.tap(); location.href = HOME; };
 
   // ================= こどもの画面 =================
   const stageBox = EG.fit($("stageBox"), { max: 3 });
-  let mood = "normal", moodTimer = 0, K = null, spoke = {};
+  let mood = "normal", moodTimer = 0, K = null;
   function setMood(m, ms = 1600) {
     mood = m; clearTimeout(moodTimer);
     if (m !== "normal") moodTimer = setTimeout(() => { mood = "normal"; drawMon(); }, ms);
@@ -119,7 +125,7 @@
   }
   function drawMon() {
     if (!K) return;
-    $("mon").innerHTML = monsterSvg(K, K.active && mood === "normal" ? "eat" : mood);
+    $("mon").innerHTML = monsterSvg(K, mood);
   }
   function renderKid() {
     if (!kid) return;
@@ -131,30 +137,10 @@
     $("hearts").innerHTML = K.stage < 3
       ? `つぎまで ${Array.from({ length: Math.min(total, 15) }, (_, i) => `<span class="${i < Math.round(got / total * Math.min(total, 15)) ? "on" : ""}">♥</span>`).join("")}`
       : "おとなに なったよ！";
-    const eating = !!K.active;
-    $("meal").hidden = !eating;
-    $("scene").classList.toggle("eating", eating);
-    $("actions").hidden = eating;
     $("btnSnack").disabled = $("btnWear").disabled = K.stage === 0;
     $("btnEgg").hidden = K.stage < 3;
     drawMon();
-    if (eating) tickMeal();
-    checkParty();
-  }
-  // 食べている間：お皿が少しずつ空になる・声かけ
-  function tickMeal() {
-    if (!K || !K.active) return;
-    const a = K.active, goal = (a.min || K.goal.min) * 60000, el = Date.now() - a.t;
-    const left = Math.max(0, 1 - el / goal);
-    const ang = left * Math.PI * 2;
-    $("plateLeft").setAttribute("d", left >= 0.999 ? "M60 18 A42 42 0 1 1 59.99 18 Z" : left <= 0 ? "" : `M60 60 L60 18 A42 42 0 ${ang > Math.PI ? 1 : 0} 1 ${60 + 42 * Math.sin(ang)} ${60 - 42 * Math.cos(ang)} Z`);
-    const rest = Math.ceil((goal - el) / 60000);
-    $("mealLeft").textContent = rest > 0 ? `あと ${rest}ふん` : "じかんだよ！";
-    const key = a.id;
-    spoke[key] = spoke[key] || {};
-    if (!spoke[key].start) { spoke[key].start = 1; say("いただきます！ 一緒に食べようね。"); }
-    if (rest <= 5 && rest > 0 && !spoke[key].five && goal > 6 * 60000) { spoke[key].five = 1; say("あと5分だよ。がんばれー！"); }
-    if (rest <= 0 && !spoke[key].end) { spoke[key].end = 1; say("時間だよ。ごちそうさまできるかな？"); }
+    checkParty([kid.id]);
   }
   const TAP_LINES = [["くすぐったいよ！", "くすぐったいよ"], ["えへへ。", "えへへ"], ["ごはん、おいしかった？", "ごはん おいしかった？"], ["遊ぼう！", "あそぼう！"]];
   $("mon").addEventListener("click", () => {
@@ -162,16 +148,77 @@
     EG.sfx.tap();
     const m = $("mon"); m.classList.remove("bounce"); void m.offsetWidth; m.classList.add("bounce");
     if (K.stage === 0) return bubble("なかで うごいてる！", "中で動いてる！");
-    if (K.active) return bubble("もぐもぐ。いっしょに たべよう", "もぐもぐ。一緒に食べよう。");
     const l = TAP_LINES[Math.floor(Math.random() * TAP_LINES.length)];
     setMood("happy"); bubble(l[1], l[0]);
   });
-  let bubbleTimer = 0;
-  function bubble(text, speak) {
-    const b = $("bubble"); b.textContent = text; b.hidden = false;
-    clearTimeout(bubbleTimer); bubbleTimer = setTimeout(() => { b.hidden = true; }, 2600);
+  const bubbleTimers = new WeakMap();
+  function bubble(text, speak, b = $("bubble")) {
+    b.textContent = text; b.hidden = false;
+    clearTimeout(bubbleTimers.get(b)); bubbleTimers.set(b, setTimeout(() => { b.hidden = true; }, 2600));
     if (speak) say(speak);
   }
+
+  // ================= ごはんの画面（#45） =================
+  // 並べるのは 双子リンクしている2人（リンクがなければ 家の子ども全員）。大人が いただきます した子だけ 起きて お皿とタイマー
+  const mealBox = EG.fit($("mealRow"), { max: 3 });
+  let MS = [], mealSig = "", spoke = {};
+  function mealSet() {
+    const list = kids(), order = list.map((p) => p.id);
+    const L = list.map((p) => derive(p.id)).find((S) => S.link && order.includes(S.link));
+    return L ? [L.pid, L.link].sort((a, b) => order.indexOf(a) - order.indexOf(b)) : order;
+  }
+  function plateD(left) {
+    const ang = left * Math.PI * 2;
+    return left >= 0.999 ? "M60 18 A42 42 0 1 1 59.99 18 Z" : left <= 0 ? "" : `M60 60 L60 18 A42 42 0 ${ang > Math.PI ? 1 : 0} 1 ${60 + 42 * Math.sin(ang)} ${60 - 42 * Math.cos(ang)} Z`;
+  }
+  function renderMeal() {
+    if (mode !== "meal") return;
+    MS = mealSet().map(derive);
+    const sig = JSON.stringify(MS.map((S) => [S.pid, S.active && S.active.id, S.meals.length, S.stage, S.wear, S.gen]));
+    if (sig !== mealSig) {
+      mealSig = sig;
+      const any = MS.some((S) => S.active);
+      $("mealTitle").textContent = any ? "いただきます！" : "ごはん まってるよ";
+      mealBox.innerHTML = MS.length ? MS.map((S) => {
+        const p = EG.profiles.get(S.pid);
+        return `<div class="gm-slot${S.active ? " eating" : ""}" data-pid="${S.pid}" style="--kc:${p.color}">
+          <div class="gm-slot-name"><span class="eg-center gm-kic">${p.icon}</span>${esc(p.name)}</div>
+          <div class="gm-slot-scene">
+            <div class="gm-bubble" hidden></div>
+            ${S.active ? `<div class="gm-meal"><svg viewBox="0 0 120 120" class="gm-plate"><circle cx="60" cy="60" r="56" fill="#fff" stroke="#e6d6c3" stroke-width="4"/><path class="pl" fill="#ffb347"/><circle cx="60" cy="60" r="30" fill="none" stroke="#f1e6d8" stroke-width="3"/></svg><div class="gm-left"></div></div>` : `<div class="gm-zzz">z<span>z</span><span>z</span></div>`}
+            <button class="gm-mon" data-pid="${S.pid}" aria-label="モンスター">${monsterSvg(S, S.active ? "eat" : "sleep")}</button>
+          </div></div>`;
+      }).join("") : `<p class="gm-anote">子どもが登録されていません</p>`;
+    }
+    tickMeal();
+    checkParty(MS.map((S) => S.pid));
+  }
+  // 食べている間：お皿が少しずつ空になる・声かけ
+  function tickMeal() {
+    for (const S of MS) {
+      if (!S.active) continue;
+      const slot = mealBox.querySelector(`.gm-slot[data-pid="${S.pid}"]`); if (!slot) continue;
+      const a = S.active, goal = (a.min || S.goal.min) * 60000, el = Date.now() - a.t;
+      slot.querySelector(".pl").setAttribute("d", plateD(Math.max(0, 1 - el / goal)));
+      const rest = Math.ceil((goal - el) / 60000);
+      slot.querySelector(".gm-left").textContent = !S.goal.useTime ? "もぐもぐ" : rest > 0 ? `あと ${rest}ふん` : "じかんだよ！";
+      const nm = EG.callName(EG.profiles.get(S.pid)), sp = (spoke[a.id] = spoke[a.id] || {});
+      if (!sp.start) { sp.start = 1; say(`${nm}、いただきます！ 一緒に食べようね。`); }
+      if (!S.goal.useTime) continue;
+      if (rest <= 5 && rest > 0 && !sp.five && goal > 6 * 60000) { sp.five = 1; say(`${nm}、あと5分だよ。がんばれー！`); }
+      if (rest <= 0 && !sp.end) { sp.end = 1; say(`${nm}、時間だよ。ごちそうさまできるかな？`); }
+    }
+  }
+  mealBox.addEventListener("click", (e) => {
+    const m = e.target.closest(".gm-mon"); if (!m) return;
+    const S = MS.find((x) => x.pid === m.dataset.pid); if (!S) return;
+    EG.sfx.tap();
+    m.classList.remove("bounce"); void m.offsetWidth; m.classList.add("bounce");
+    const b = m.parentElement.querySelector(".gm-bubble");
+    if (S.active) bubble("もぐもぐ。おいしいね", "もぐもぐ。おいしいね。", b);
+    else if (S.stage === 0) bubble("すやすや… ごはん まだかな", "すやすや。ごはん、まだかな。", b);
+    else bubble("むにゃむにゃ… ごはん まだかな", "むにゃむにゃ。ごはん、まだかな。", b);
+  });
 
   // おやつ・きせかえ
   let sheetKind = "";
@@ -240,35 +287,43 @@
 
   // ごちそうさまの あとの ごほうび（この端末で まだ見せていない 新しい採点があれば）
   function seen() { return EG.storage.getJ(SEEN_KEY); }
-  function checkParty() {
-    if (!K || !$("party").hidden) return;
-    const all = seen(), mine = all[kid.id] || { meals: [] };
-    const fresh = K.meals.filter((m) => !mine.meals.includes(m.id));
-    if (!fresh.length) return;
-    mine.meals = K.meals.slice(-50).map((m) => m.id);
-    all[kid.id] = mine; EG.storage.putJ(SEEN_KEY, all);
-    const m = fresh[fresh.length - 1];
-    if (Date.now() - m.t > 6 * 3600 * 1000) return; // 古い記録は お祝いしない
-    const before = derive(kid.id); // いまの状態
-    const prevPts = before.pts - (m.pts || 0);
-    const prevStage = STAGES.reduce((st, s, i) => (prevPts >= s.at ? i : st), 0);
-    const ev = events(kid.id), bonus = ev["b-" + m.sid];
-    const rows = [];
-    if (m.timeOk) rows.push("⏰ じかんないに たべた");
-    if (m.amountOk) rows.push("🍽️ もくひょう できた");
-    if (m.veg) rows.push("🥦 やさいも たべた → 🪙1");
-    if (bonus) rows.push("🤝 なかよし ボーナス → 🪙" + (bonus.coins || 1));
-    if (!rows.length) rows.push("🍚 ごちそうさま できた");
-    const up = before.stage > prevStage;
-    $("partyTitle").textContent = up ? (before.stage === 1 ? "うまれたよ！" : "おおきく なったよ！") : "ごちそうさま！";
-    $("partyMon").innerHTML = monsterSvg(before, "happy");
-    $("partyList").innerHTML = rows.map((r) => `<li>${r}</li>`).join("");
+  function checkParty(pids) {
+    if (!$("party").hidden) return;
+    const all = seen(), got = [];
+    for (const pid of pids) {
+      const S = derive(pid), mine = all[pid] || { meals: [] };
+      const fresh = S.meals.filter((m) => !mine.meals.includes(m.id));
+      if (!fresh.length) continue;
+      all[pid] = { meals: S.meals.slice(-50).map((m) => m.id) };
+      const m = fresh[fresh.length - 1];
+      if (Date.now() - m.t > 6 * 3600 * 1000) continue; // 古い記録は お祝いしない
+      const prevPts = S.pts - (m.pts || 0);
+      const prevStage = STAGES.reduce((st, x, i) => (prevPts >= x.at ? i : st), 0);
+      got.push({ S, m, up: S.stage > prevStage, bonus: events(pid)["b-" + m.sid] });
+    }
+    EG.storage.putJ(SEEN_KEY, all);
+    if (!got.length) return;
+    const rowsOf = ({ m, bonus }) => {
+      const r = [];
+      if (m.timeOk) r.push("⏰ じかんないに たべた");
+      if (m.amountOk) r.push("🍽️ もくひょう できた");
+      if (m.veg) r.push("🥦 やさいも たべた → 🪙1");
+      if (bonus) r.push("🤝 なかよし ボーナス → 🪙" + (bonus.coins || 1));
+      if (!r.length) r.push("🍚 ごちそうさま できた");
+      return r;
+    };
+    const one = got.length === 1, up = got.find((g) => g.up);
+    $("partyTitle").textContent = up ? (up.S.stage === 1 ? "うまれたよ！" : "おおきく なったよ！") : "ごちそうさま！";
+    $("party").classList.toggle("two", !one);
+    $("partyMon").innerHTML = got.map((g) => `<div class="gm-pm">${one ? "" : `<b>${esc(EG.profiles.get(g.S.pid).name)}</b>`}${monsterSvg(g.S, "happy")}<ul class="gm-party-list">${rowsOf(g).map((r) => `<li>${r}</li>`).join("")}</ul></div>`).join("");
     $("party").hidden = false;
     EG.sfx.cheer(true);
-    const nm = EG.callName(kid);
-    say(`${nm}、ごはん頑張ったね！${m.veg ? "野菜も食べたから、コインを1枚もらったよ。" : ""}${bonus ? "二人とも頑張ったね。仲良しボーナス！" : ""}${up ? (before.stage === 1 ? "モンスターが生まれたよ！" : "モンスターが大きくなったよ！") : ""}`);
+    say(got.map((g) => {
+      const nm = EG.callName(EG.profiles.get(g.S.pid));
+      return `${nm}、ごはん頑張ったね！${g.m.veg ? "野菜も食べたから、コインを1枚もらったよ。" : ""}${g.up ? (g.S.stage === 1 ? "モンスターが生まれたよ！" : "モンスターが大きくなったよ！") : ""}`;
+    }).join("") + (got.some((g) => g.bonus) ? "二人とも頑張ったね。仲良しボーナス！" : ""));
   }
-  $("partyOk").onclick = () => { EG.sfx.tap(); $("party").hidden = true; renderKid(); setMood("happy", 2500); };
+  $("partyOk").onclick = () => { EG.sfx.tap(); $("party").hidden = true; if (mode === "kid") { renderKid(); setMood("happy", 2500); } else if (mode === "meal") { mealSig = ""; renderMeal(); } };
 
   // ================= おとなの画面 =================
   let tab = "meal", scoring = null, logPid = null;
@@ -416,17 +471,20 @@
 
   // ---------- 時計・同期 ----------
   setInterval(() => {
-    if (mode === "kid" && K && K.active) tickMeal();
+    if (mode === "meal") tickMeal();
     if (mode === "adult") document.querySelectorAll(".gm-timer").forEach((el) => { el.textContent = mmss(Date.now() - +el.dataset.since); el.classList.toggle("over", Date.now() - +el.dataset.since > +el.dataset.goal * 60000); });
   }, 1000);
+  let syncN = 0;
   // 大人の端末で つけた記録が すぐ届くように、開いている間は ときどき同期する
   setInterval(() => {
     if (document.visibilityState !== "visible" || EG.mode.get() !== "cloud") return;
+    if (mode !== "meal" && ++syncN % 2) return; // ごはんの画面は5秒ごと、ほかは10秒ごと
     EG.loadCloud().then((c) => c && c.syncNow && c.syncNow()).catch(() => {});
-  }, 10000);
+  }, 5000);
   window.addEventListener("eg:data", (e) => {
     if (!e.detail || e.detail.what !== "sync") return;
     if (mode === "kid") { if ($("sheet").hidden) renderKid(); }
+    else if (mode === "meal") renderMeal();
     else if (!scoring && !(document.activeElement && /INPUT|SELECT/.test(document.activeElement.tagName))) renderAdult();
   });
 

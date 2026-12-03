@@ -213,3 +213,4 @@ dialog .row input[type=password], dialog .row input[type=text] { width: 60%; fon
 
 /* dev モードの端末だけに出る 作りかけのゲーム（#44） */
 .card .devtag { position: absolute; top: 8%; left: 8%; background: #3b2f2a; color: #fff; border-radius: 10px; padding: 1px 8px; font-weight: 700; font-size: clamp(11px, calc(var(--cell, 200px) * .06), 15px); }
+.who-meal { flex: 0 0 var(--btn); text-decoration: none; }
