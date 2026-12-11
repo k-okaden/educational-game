@@ -194,7 +194,10 @@
               <button class="eg-btn sub" id="a-sync">🔄 今すぐ同期</button>
               <button class="eg-btn sub" id="a-showqr">📱 2台目をつなぐ</button>
             </div>
-            <button class="eg-btn sub wide" id="a-tts">🗣 自然な読み上げ（Azure）</button>
+            <div class="row2">
+              <button class="eg-btn sub" id="a-tts">🗣 自然な読み上げ（Azure）</button>
+              <button class="eg-btn sub" id="a-log">📋 読み上げのログ</button>
+            </div>
             <p class="lbl2">つながっている端末</p>
             <div id="a-devices" class="a-kids"></div>
           </div>
@@ -218,6 +221,18 @@
               <button class="eg-btn sub primary" id="t-save">保存</button>
             </div>
             <button class="eg-btn danger wide" id="t-del">読み上げの設定を削除</button>
+          </div>
+          <div id="a-log-box" class="log-box" hidden>
+            <p class="lbl2">読み上げのログ（端末の声になったとき など）</p>
+            <p class="note">各端末の最新200件です。同期すると、ほかの端末の分も見られます。子どもの名前は「◯◯」に伏せています。</p>
+            <table class="dbg log-sum" id="l-sum"></table>
+            <pre id="l-list" class="log-list"></pre>
+            <div class="row2 log-btns">
+              <button class="eg-btn sub" id="l-back">⬅️ 戻る</button>
+              <button class="eg-btn sub" id="l-sync">🔄 更新</button>
+              <button class="eg-btn sub" id="l-copy">📋 コピー</button>
+              <button class="eg-btn sub" id="l-clear">🗑 消す</button>
+            </div>
           </div>
           <div id="a-qr-box" class="qr-box" hidden>
             <p class="note" id="a-qr-first" hidden>🎉「おうち」ができました。この QR を保存（印刷・スクリーンショット）しておいてください。</p>

@@ -269,6 +269,49 @@
     for (let ch = 0; ch < ab.numberOfChannels; ch++) out.getChannelData(ch).set(ab.getChannelData(ch).subarray(a, z + 1));
     return out;
   }
+  /**
+   * 読み上げのログ（#48）：端末の声になったとき・時間がかかったときを記録して、あとから大人が見られるようにする。
+   * クラウド保存の家庭は 同期のときに devices/{deviceId}.ttsLog として送る（大人の端末から見られる）。
+   * 子どもの名前は「◯◯」に伏せてから記録する。文は はじめの20文字だけ。
+   *   localStorage eg.ttslog = { items: [{ t, g, why, code, ms, lang, text }], month: "2026-12", n: { azure, cache, fallback } }
+   */
+  const LOG_KEY = "eg.ttslog", LOG_MAX = 200;
+  const monthOf = (t) => { const d = new Date(t); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+  const gameOf = () => { const m = location.pathname.match(/\/games\/([^/]+)\//); return m ? m[1] : "トップ"; };
+  let logTimer = 0;
+  EG.ttsLog = {
+    get() {
+      const L = safeJSON(localStorage.getItem(LOG_KEY));
+      L.items = Array.isArray(L.items) ? L.items : [];
+      const m = monthOf(Date.now());
+      if (L.month !== m) { L.month = m; L.n = {}; }
+      L.n = Object.assign({ azure: 0, cache: 0, fallback: 0 }, L.n);
+      return L;
+    },
+    put(L) { safeSet(LOG_KEY, JSON.stringify(L)); },
+    /** 名前を伏せて、はじめの20文字にする */
+    mask(text) {
+      let t = String(text || "");
+      const names = (EG.profiles ? EG.profiles.list() : []).map((k) => k.name).filter(Boolean).sort((a, b) => b.length - a.length);
+      for (const n of names) t = t.split(n).join("◯◯");
+      return t.length > 20 ? t.slice(0, 20) + "…" : t;
+    },
+    /** 今月の回数を数える（azure：Azure から取った／cache：保存した音声を使った／fallback：端末の声で読んだ） */
+    count(kind) { const L = this.get(); L.n[kind] = (L.n[kind] || 0) + 1; this.put(L); },
+    /** 1件記録する。why：理由（大人向けの文）、code：短い記号 */
+    add({ why, code = "", ms = 0, lang = "", text = "" }) {
+      const L = this.get();
+      L.items.push({ t: Date.now(), g: gameOf(), why: String(why || ""), code, ms: Math.round(ms), lang, text: this.mask(text) });
+      if (L.items.length > LOG_MAX) L.items.splice(0, L.items.length - LOG_MAX);
+      this.put(L);
+      // クラウドには まとめて送る（遊んでいる最中に何度も同期しないよう、1分に1回まで）
+      if (!logTimer) logTimer = setTimeout(() => { logTimer = 0; window.dispatchEvent(new Event("eg:logdirty")); }, 60000);
+    },
+    clear() { const L = this.get(); L.items = []; L.n = { azure: 0, cache: 0, fallback: 0 }; L.clearedAt = Date.now(); this.put(L); window.dispatchEvent(new Event("eg:logdirty")); },
+  };
+  /** 読み上げのエラー（code で種類が分かる） */
+  const ttsErr = (msg, code) => Object.assign(new Error(msg), { code });
+
   EG.tts = {
     JA_VOICES: [["ja-JP-NanamiNeural", "ななみ（女性）"], ["ja-JP-AoiNeural", "あおい（女の子）"], ["ja-JP-MayuNeural", "まゆ（女性）"], ["ja-JP-ShioriNeural", "しおり（女性）"], ["ja-JP-KeitaNeural", "けいた（男性）"], ["ja-JP-DaichiNeural", "だいち（男性）"], ["ja-JP-NaokiNeural", "なおき（男性）"]],
     EN_VOICES: [["en-US-AnaNeural", "Ana（女の子）"], ["en-US-JennyNeural", "Jenny（女性）"], ["en-US-AriaNeural", "Aria（女性）"], ["en-US-GuyNeural", "Guy（男性）"], ["en-GB-MaisieNeural", "Maisie（女の子・イギリス）"]],
@@ -291,11 +334,13 @@
       const pct = Math.round((rate - 1) * 100);
       const id = EG.ROOT + "__tts/" + encodeURIComponent(voice + "|" + pct + "|" + text);
       const store = window.caches ? await caches.open(TTS_CACHE).catch(() => null) : null;
-      if (store) { const hit = await store.match(id); if (hit) return hit.arrayBuffer(); }
+      if (store) { const hit = await store.match(id); if (hit) { EG.ttsLog.count("cache"); return hit.arrayBuffer(); } }
       const xmlLang = voice.slice(0, 5);
       const ssml = `<speak version="1.0" xml:lang="${xmlLang}"><voice name="${voice}"><prosody rate="${pct >= 0 ? "+" : ""}${pct}%">${xmlEsc(text)}</prosody></voice></speak>`;
       const ctl = window.AbortController ? new AbortController() : null;
-      const timer = setTimeout(() => ctl && ctl.abort(), 6000);
+      let timedOut = false;
+      const timer = setTimeout(() => { timedOut = true; if (ctl) ctl.abort(); }, 6000);
+      const t0 = Date.now();
       let res;
       try {
         res = await fetch(`https://${encodeURIComponent(c.region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
@@ -304,26 +349,33 @@
           body: ssml,
         });
       } catch (e) {
-        throw new Error(navigator.onLine === false ? "オフラインです" : "Azure に接続できませんでした（リージョン名・ネット接続を確認してください）");
+        if (timedOut) throw ttsErr("Azure の返事が6秒以内に来ませんでした（時間切れ）", "timeout");
+        if (navigator.onLine === false) throw ttsErr("オフラインです", "offline");
+        throw ttsErr("Azure に接続できませんでした（リージョン名・ネット接続を確認してください）", "network");
       } finally { clearTimeout(timer); }
       if (!res.ok) {
-        const m = { 400: "声の名前か文が正しくありません", 401: "キーが違います", 403: "キーが使えません（無効・期限切れ）", 404: "リージョン名が違います", 429: "今月の無料分を使い切ったか、使いすぎです（しばらくすると戻ります）" }[res.status];
-        throw new Error(m || "Azure の読み上げに失敗しました（" + res.status + "）");
+        const m = { 400: "声の名前か文が正しくありません", 401: "キーが違います", 403: "キーが使えません（無効・期限切れ）", 404: "リージョン名が違います", 429: "Azure に断られました（1分20回の制限か、Azure 側の混雑。しばらくすると戻ります）" }[res.status];
+        throw ttsErr(m || "Azure の読み上げに失敗しました（" + res.status + "）", "http" + res.status);
       }
-      const buf = await res.arrayBuffer();
+      let buf;
+      try { buf = await res.arrayBuffer(); } catch { throw ttsErr("音声を受け取る途中で切れました", "network"); }
+      const ms = Date.now() - t0;
+      EG.ttsLog.count("azure");
+      if (ms > 3000) EG.ttsLog.add({ why: "Azure の返事が遅かった（読めた）", code: "slow", ms, lang, text });
       if (store) store.put(id, new Response(buf.slice(0), { headers: { "Content-Type": "audio/mpeg" } })).catch(() => {});
       return buf;
     },
     /** 音にもどした音声（取ってくる → 音にもどす → 前後の無音を削る）。同じ文は おぼえておいたものを使う */
-    decoded(text, lang, rate, c = this.conf()) {
+    decoded(text, lang, rate, c = this.conf(), count = false) { // count：読むために使う（保存から の回数に数える）
       const id = [c.key ? c.key.slice(-4) : "", lang === "ja" ? c.jaVoice : c.enVoice, Math.round((rate - 1) * 100), text].join("|");
-      if (ttsMemo.has(id)) return ttsMemo.get(id);
+      if (ttsMemo.has(id)) { if (count) EG.ttsLog.count("cache"); return ttsMemo.get(id); }
       if (ttsMemo.size > 400) ttsMemo.clear();
       const p = (async () => {
         const buf = await this.fetchAudio(text, lang, rate, c);
         const ac = audio();
-        if (!ac) throw new Error("音を出せません");
-        const ab = await new Promise((ok, ng) => { try { const pr = ac.decodeAudioData(buf, ok, ng); if (pr && pr.then) pr.then(ok, ng); } catch (e) { ng(e); } });
+        if (!ac) throw ttsErr("音を出せません", "audio");
+        const ab = await new Promise((ok, ng) => { try { const pr = ac.decodeAudioData(buf, ok, ng); if (pr && pr.then) pr.then(ok, ng); } catch (e) { ng(e); } })
+          .catch(() => { throw ttsErr("受け取った音声を再生できる形にできませんでした", "decode"); });
         return trimSilence(ac, ab);
       })();
       ttsMemo.set(id, p);
@@ -334,16 +386,23 @@
     prefetch(texts, lang, rate) {
       const c = this.conf(), list = [...new Set(texts)].filter((t) => this.usable(t, lang, c));
       let i = 0;
-      const worker = async () => { while (i < list.length) { const t = list[i++]; try { await this.decoded(t, lang, rate, c); } catch { return; } } };
+      const worker = async () => {
+        while (i < list.length) {
+          const t = list[i++];
+          try { await this.decoded(t, lang, rate, c); }
+          catch (e) { EG.ttsLog.add({ why: "先に用意するのに失敗：" + e.message, code: "pre-" + (e.code || "err"), lang, text: t }); return; }
+        }
+      };
       for (let k = 0; k < 4; k++) worker();
     },
     /** Azure で読み上げる（終わったら resolve） */
     async speak(text, lang, rate, c) {
       const my = ++ttsToken;
-      const ab = await this.decoded(text, lang, rate, c);
+      const ab = await this.decoded(text, lang, rate, c, true);
       if (my !== ttsToken) return; // あとから別の読み上げが始まった
       const ac = audio();
-      if (!ac) throw new Error("音を出せません");
+      if (!ac) throw ttsErr("音を出せません", "audio");
+      if (ac.state !== "running") EG.ttsLog.add({ why: "音を出すしくみが止まっていた（" + ac.state + "）。無音になったかもしれない", code: "ctx-" + ac.state, lang, text });
       await new Promise((resolve) => {
         const src = ac.createBufferSource();
         src.buffer = ab; src.connect(ac.destination);
@@ -358,9 +417,19 @@
     if (!EG.settings.voice) return;
     const rate = Math.min(1.5, Math.max(0.4, EG.settings.rate * speed));
     if (interrupt) { EG.tts.stop(); if (hasSpeech) { try { speechSynthesis.cancel(); } catch { /* noop */ } } }
-    if (EG.tts.usable(text, lang)) {
-      try { await EG.tts.speak(text, lang, rate); EG.tts.lastError = ""; return; }
-      catch (e) { EG.tts.lastError = e.message; } // 端末の声で読む
+    const tc = EG.tts.conf();
+    if (EG.tts.usable(text, lang, tc)) {
+      const t0 = Date.now();
+      try { await EG.tts.speak(text, lang, rate, tc); EG.tts.lastError = ""; return; }
+      catch (e) { // 端末の声で読む
+        EG.tts.lastError = e.message;
+        EG.ttsLog.count("fallback");
+        EG.ttsLog.add({ why: e.message, code: e.code || "err", ms: Date.now() - t0, lang, text });
+      }
+    } else if (tc.key && tc.region && EG.mode.get() === "cloud" && !(lang !== "ja" && tc.en === false)) {
+      // 名前を含む文は送らない設定のため 端末の声
+      EG.ttsLog.count("fallback");
+      EG.ttsLog.add({ why: "名前を含む文は Azure に送らない設定のため、端末の声で読んだ", code: "names-off", lang, text });
     }
     if (!hasSpeech) return;
     await EG.voicesReady;

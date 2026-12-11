@@ -23,6 +23,7 @@
  *     tts           : 自然な読み上げ（Azure）の設定 { key, region, jaVoice, enVoice, en, names }（#35）
  *   households/{hid}/devices/{deviceId}
  *     profiles      : { pid: { stars: { gameId: n }, games: { gameId: { d, t } } } }   その端末で遊んだぶん
+ *     ttsLog        : 読み上げのログ（端末の声になった時刻・理由・ゲーム・文のはじめ。名前は伏せる。#48）
  *     updatedAt
  *  端末は自分の devices/{deviceId} だけを書くので、同時に遊んでもぶつからない。
  *  表示は「この端末 + ほかの端末」の合計（core.js の EG.stars / EG.save）。
@@ -257,6 +258,14 @@
       }
     }
     putJ(K.remote, R);
+    // ほかの端末の 読み上げのログ（#48）
+    const logs = {};
+    for (const d of docs) {
+      if (d.id === st.deviceId || !d.ttsLog) continue;
+      const m = Object.values(doc.members).find((x) => x.deviceId === d.id);
+      logs[d.id] = { name: m ? m.name || "端末" : "外した端末", log: d.ttsLog, updatedAt: d.updatedAt || 0 };
+    }
+    putJ("eg.ttslog.remote", logs);
     const lastSeen = Object.fromEntries(docs.map((d) => [d.id, d.updatedAt || 0]));
     devices = Object.entries(doc.members).map(([uid, m]) => ({
       uid, deviceId: m.deviceId, name: m.name || "端末", joinedAt: m.joinedAt || 0,
@@ -268,7 +277,7 @@
       body: { fields: fields({ schemaVersion: EG.SCHEMA_VERSION, profiles, deleted }) },
       mask: ["schemaVersion", "profiles", "deleted"],
     });
-    await fs("PATCH", "/devices/" + st.deviceId, { body: { fields: fields({ profiles: L.profiles, updatedAt: now }) } });
+    await fs("PATCH", "/devices/" + st.deviceId, { body: { fields: fields({ profiles: L.profiles, ttsLog: EG.ttsLog.get(), updatedAt: now }) } });
 
     st.lastSync = Date.now();
     save();
@@ -282,7 +291,7 @@
     st = { deviceId: st.deviceId, deviceName: st.deviceName };
     save();
     devices = [];
-    putJ(K.remote, {}); putJ(K.deleted, {});
+    putJ(K.remote, {}); putJ(K.deleted, {}); putJ("eg.ttslog.remote", {});
     EG.mode.set("guest");
     error = "";
     emit();
@@ -454,6 +463,7 @@
 
   // ---------- いつ同期するか ----------
   window.addEventListener("eg:dirty", () => syncSoon());
+  window.addEventListener("eg:logdirty", () => syncSoon(1000)); // ログは core.js 側で1分に1回までにしてある
   window.addEventListener("eg:reset", (e) => onReset(e.detail.pids));
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncSoon(300); });
   window.addEventListener("online", () => syncSoon(300));

@@ -423,6 +423,7 @@
   function showQrView(on) {
     $("a-qr-box").hidden = !on;
     $("a-tts-box").hidden = true;
+    $("a-log-box").hidden = true;
     $("a-cloud-main").hidden = on;
     if (on) renderQr();
   }
@@ -430,6 +431,7 @@
   function showTtsView(on) {
     $("a-tts-box").hidden = !on;
     $("a-qr-box").hidden = true;
+    $("a-log-box").hidden = true;
     $("a-cloud-main").hidden = on;
     if (!on) return;
     const c = EG.tts.conf();
@@ -457,6 +459,67 @@
     } catch (e) { $("t-msg").textContent = e.message; }
   }
   $("a-tts").onclick = () => { EG.sfx.tap(); showTtsView(true); };
+
+  // ---- 読み上げのログ（#48） ----
+  const gameTitle = (id) => { const g = (window.EG_GAMES || []).find((x) => x.id === id); return g ? g.title : id; };
+  /** この端末とほかの端末のログ：[{ name, self, log, updatedAt }] */
+  function allLogs() {
+    const me = { name: (EG.cloud ? EG.cloud.state().deviceName : "") + "（この端末）", self: true, log: EG.ttsLog.get(), updatedAt: Date.now() };
+    let others = {};
+    try { others = JSON.parse(localStorage.getItem("eg.ttslog.remote") || "{}") || {}; } catch { /* noop */ }
+    return [me, ...Object.values(others)];
+  }
+  function logText(devs) {
+    const rows = [];
+    devs.forEach((d) => (d.log.items || []).forEach((x) => rows.push({ ...x, dev: d.name.replace("（この端末）", "") })));
+    rows.sort((a, b) => b.t - a.t);
+    if (!rows.length) return "記録はまだありません。";
+    return rows.map((x) => [
+      fmtTime(x.t), x.dev, gameTitle(x.g), x.why + (x.ms >= 500 ? `（${(x.ms / 1000).toFixed(1)}秒）` : ""), x.text ? `「${x.text}」` : "",
+    ].filter(Boolean).join("  ")).join("\n");
+  }
+  function fillLog() {
+    const devs = allLogs();
+    const t = $("l-sum");
+    t.innerHTML = "";
+    const head = t.insertRow();
+    ["端末（今月）", "Azure", "保存から", "端末の声"].forEach((h) => { const c = head.insertCell(); c.textContent = h; c.style.fontWeight = "700"; });
+    devs.forEach((d) => {
+      const n = (d.log.month === EG.ttsLog.get().month && d.log.n) || {};
+      const tr = t.insertRow();
+      [d.name, n.azure || 0, n.cache || 0, n.fallback || 0].forEach((v) => (tr.insertCell().textContent = v));
+    });
+    $("l-list").textContent = logText(devs);
+    $("l-list").scrollTop = 0;
+  }
+  function showLogView(on) {
+    $("a-log-box").hidden = !on;
+    $("a-tts-box").hidden = true;
+    $("a-qr-box").hidden = true;
+    $("a-cloud-main").hidden = on;
+    if (on) fillLog();
+  }
+  $("a-log").onclick = () => { EG.sfx.tap(); showLogView(true); };
+  $("l-back").onclick = () => { EG.sfx.tap(); showLogView(false); };
+  $("l-sync").onclick = async (e) => {
+    EG.sfx.tap();
+    const btn = e.currentTarget; btn.disabled = true;
+    try { if (EG.cloud) await EG.cloud.syncNow(); } finally { btn.disabled = false; fillLog(); }
+  };
+  $("l-copy").onclick = async () => {
+    EG.sfx.tap();
+    const text = "あそびのひろば " + (self.EG_VERSION || "") + " 読み上げのログ\n" + logText(allLogs());
+    try { await navigator.clipboard.writeText(text); EG.toast("コピーしました"); }
+    catch {
+      const r = document.createRange(); r.selectNodeContents($("l-list"));
+      const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+      EG.toast("選んだ文字をコピーしてください");
+    }
+  };
+  $("l-clear").onclick = () => {
+    if (!confirm("この端末の読み上げのログを消しますか？\n（ほかの端末のログは、その端末で消してください）")) return;
+    EG.ttsLog.clear(); fillLog();
+  };
   $("t-back").onclick = () => { EG.sfx.tap(); showTtsView(false); };
   $("t-test-ja").onclick = () => ttsTest("ja");
   $("t-test-en").onclick = () => ttsTest("en");
