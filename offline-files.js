@@ -4,6 +4,10 @@ self.EG_OFFLINE_FILES = [
 "./",
 "games/counting/game.js",
 "games/counting/index.html",
+"games/gohan-monster/game.js",
+"games/gohan-monster/index.html",
+"games/gohan-monster/monster.js",
+"games/gohan-monster/style.css",
 "games/hiragana-fishing/fonts/KleeOne-Regular-kana.woff2",
 "games/hiragana-fishing/fonts/KleeOne-SemiBold-kana.woff2",
 "games/hiragana-fishing/img/aji.jpg",
@@ -93,4 +97,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 6465290;
+self.EG_OFFLINE_BYTES = 6529176;

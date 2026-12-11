@@ -75,6 +75,16 @@ window.EG_GAMES = [
     tags: ["かず", "けいさん"],
   },
   {
+    id: "calendar",
+    title: "カレンダー",
+    sub: "ようび・ひにち",
+    emoji: "📅",
+    color: "#9b8cf2",
+    href: "games/calendar/index.html",
+    category: "sansu",
+    tags: ["ひにち", "えいご"],
+  },
+  {
     id: "hiragana-fishing",
     title: "ひらがなつり",
     sub: "かいて つろう",
