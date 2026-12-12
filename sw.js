@@ -7,7 +7,7 @@
  *      ・ネットにつながっていれば最新版を読み、つながらないとき（3秒以上かかるとき）は 保存したものを使う
  * VERSION は version.js と同じ値にする
  */
-const VERSION = "261211.2";
+const VERSION = "261212.1";
 const CACHE = "eg-" + VERSION;
 const FLAG = "eg-offline-flag"; // このキャッシュがあれば「オフラインの準備：オン」
 const isVersionCache = (k) => /^eg-\d/.test(k);
