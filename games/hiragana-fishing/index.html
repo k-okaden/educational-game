@@ -477,7 +477,7 @@ const ROWS = [
   // 濁音・半濁音（educational-game #54）。もじひょうでは「が〜ぽ」のページ
   ['が','ぎ','ぐ','げ','ご'], ['ざ','じ','ず','ぜ','ぞ'], ['だ','ぢ','づ','で','ど'], ['ば','び','ぶ','べ','ぼ'], ['ぱ','ぴ','ぷ','ぺ','ぽ'],
 ];
-const DAKU_FROM = 11, ZA_ROW = 12;
+const DAKU_FROM = 11, ZA_ROW = 12, PA_ROW = 15;
 const ALL = ROWS.flat().filter(Boolean);
 const BY_LETTER = {};
 for (const c of CREATURES) (BY_LETTER[c.ch] ||= []).push(c);
@@ -501,6 +501,7 @@ function freshState(s) {
     mode: ['trace', 'look', 'listen'].includes(s.mode) ? s.mode : 'trace',
     rows: Array.isArray(s.rows) && s.rows.length ? s.rows.slice() : [0, 1, 2],
     daku: !!s.daku,
+    pen: !!s.pen,
   };
 }
 /** 端末ごとの記録をまぜる：つった数は多い方、★はどれかで取れていれば★、モード・行は あたらしい方 */
@@ -520,6 +521,8 @@ function mergeStates(entries) {
 const state = freshState(mergeStates(EG.save.all(GAME_ID)));
 // 濁音を足したとき（#54）：じんべえざめ に会えるよう「ざ」の ぎょうを 1かいだけ うみに だす
 if (!state.daku) { if (!state.rows.includes(ZA_ROW)) state.rows.push(ZA_ROW); state.daku = true; save(); }
+// ペンギンも 出るように（#57）：「ぱ」の ぎょう（ぺんぎん）を 1かいだけ うみに だす
+if (!state.pen) { if (!state.rows.includes(PA_ROW)) state.rows.push(PA_ROW); state.rows.sort((a, b) => a - b); state.pen = true; save(); }
 const player = { id: kid.id, name: kid.name };
 function save() { EG.save.set(GAME_ID, JSON.parse(JSON.stringify(state))); }
 // ほかの端末の記録が届いたら まぜる
@@ -1294,9 +1297,9 @@ async function success() {
 /* ================= catch ================= */
 const catchOv = $('#catch');
 let catchFish = null;
-/** えは イラスト（オリジナル、#55）が メイン。なければ しゃしん、それもなければ えもじ */
-function photoHTML(c, cls = 'emo', real = false) {
-  if (c.illust && !real) return `<img class="illust" src="${c.illust}" alt="${c.name}の え" loading="lazy">`;
+/** えは しゃしんが メイン（#57）。art のとき・しゃしんが ないときは イラスト（オリジナル、#55）、それもなければ えもじ */
+function photoHTML(c, cls = 'emo', art = false) {
+  if (c.illust && (art || !c.img)) return `<img class="illust" src="${c.illust}" alt="${c.name}の え" loading="lazy">`;
   return c.img ? `<img src="${c.img}" alt="${c.name}の しゃしん" loading="lazy">` : `<span class="${cls}"${c.filter ? ` style="filter:${c.filter}"` : ''}>${c.emoji}</span>`;
 }
 function nameHTML(c) { return `<b>${c.name[0]}</b>${c.name.slice(1)}`; }
@@ -1391,8 +1394,8 @@ function showDetail(id) {
       <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center"><button class="pill alt" id="dtBack">← もどる</button><button class="pill alt" id="dtSay" data-say="all">🔊 ぜんぶ よむ</button><span class="dt-hint">さわった ところを よむよ</span></div>
       <div class="detail">
         <div>
-          <div class="dt-photo${c.illust ? ' art' : ''}" data-say="name">${photoHTML(c)}</div>
-          ${c.illust && c.img ? `<button class="dt-real" id="dtReal"><img src="${c.img}" alt=""><span>📷 ほんもの</span></button>` : ''}
+          <div class="dt-photo${c.illust && !c.img ? ' art' : ''}" data-say="name">${photoHTML(c)}</div>
+          ${c.illust && c.img ? `<button class="dt-real" id="dtReal"><img class="illust" src="${c.illust}" alt=""><span>🎨 イラスト</span></button>` : ''}
           ${cr ? `<div class="dt-credit">しゃしん: ${escapeHTML(cr.artist)} / ${escapeHTML(cr.license)} / <a href="${cr.source}" target="_blank" rel="noopener">Wikimedia Commons</a></div>` : ''}
         </div>
         <div>
@@ -1417,8 +1420,8 @@ function showDetail(id) {
     if (real) real.addEventListener('click', () => {
       sfx.tap();
       const on = real.classList.toggle('on'), ph = box.querySelector('.dt-photo');
-      ph.innerHTML = photoHTML(c, 'emo', on); ph.classList.toggle('art', !on);
-      real.innerHTML = on ? `<img class="illust" src="${c.illust}" alt=""><span>🎨 イラスト</span>` : `<img src="${c.img}" alt=""><span>📷 ほんもの</span>`;
+      ph.innerHTML = photoHTML(c, 'emo', on); ph.classList.toggle('art', on);
+      real.innerHTML = on ? `<img src="${c.img}" alt=""><span>📷 しゃしん</span>` : `<img class="illust" src="${c.illust}" alt=""><span>🎨 イラスト</span>`;
     });
     const parts = detailSpeech(c, n);
     box.querySelectorAll('[data-say]').forEach(el => el.addEventListener('click', () => {

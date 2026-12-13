@@ -2,9 +2,9 @@
 あそびのひろば に まとめてからは「ビルドしないと遊べない」形ではなく、
 index.html が data/data.js を <script> で読むだけ（file:// でも動く）。
 データや写真を変えたときだけ実行する： python3 -I tools/build.py
-写真の縮小には macOS の sips を使う（vendor-raw/ に元の写真があるときだけ）。
+写真の縮小には macOS の sips（なければ Pillow）を使う（vendor-raw/ に元の写真があるときだけ）。
 """
-import json, os, subprocess, sys
+import json, os, shutil, subprocess, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 P = lambda *a: os.path.join(ROOT, *a)
@@ -26,8 +26,12 @@ for c in creatures:
     if not cr or c['id'] in skip or not (os.path.exists(dst) or os.path.exists(P(cr.get('raw', '')))):
         c.pop('img', None); continue
     if os.path.exists(P(cr.get('raw', ''))) and (not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(P(cr['raw']))):
-        subprocess.run(['sips', '-Z', '640', '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', P(cr['raw']), '--out', dst],
-                       check=True, stdout=subprocess.DEVNULL)
+        if shutil.which('sips'):
+            subprocess.run(['sips', '-Z', '640', '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', P(cr['raw']), '--out', dst],
+                           check=True, stdout=subprocess.DEVNULL)
+        else:  # macOS 以外：Pillow で同じように縮める（長辺640px・JPEG 品質72）
+            from PIL import Image
+            im = Image.open(P(cr['raw'])).convert('RGB'); im.thumbnail((640, 640)); im.save(dst, 'JPEG', quality=72)
     c['img'] = 'img/' + c['id'] + '.jpg'
     out_credits[c['id']] = {k: cr[k] for k in ('artist', 'license', 'licenseUrl', 'source', 'file')}
 
