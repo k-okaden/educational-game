@@ -362,7 +362,7 @@
     $("hub-name").textContent = catDef ? catDef.title : "あそびのひろば";
     $("cat-back").hidden = !catDef;
     $("kid-chip").hidden = !!catDef;
-    // さいしょは さんすう・こくご の2まい。えらぶと そのゲーム一覧
+    // さいしょは さんすう・こくご・カレンダー など。えらぶと そのゲーム一覧
     // href のあるメニュー（ごはんモンスター など）は ゲーム一覧を通らずに そのまま開く
     const items = catDef ? gamesIn(cat) : cats().map((c) => Object.assign({ isCat: !c.href }, c));
     items.forEach((g, i) => {
@@ -488,7 +488,7 @@
   $("a-tts").onclick = () => { EG.sfx.tap(); showTtsView(true); };
 
   // ---- 読み上げのログ（#48） ----
-  const gameTitle = (id) => { const g = (window.EG_GAMES || []).find((x) => x.id === id); return g ? g.title : id; };
+  const gameTitle = (id) => { const g = (window.EG_GAMES || []).concat(window.EG_CATEGORIES || []).find((x) => x.id === id); return g ? g.title : id; };
   /** この端末とほかの端末のログ：[{ name, self, log, updatedAt }] */
   function allLogs() {
     const me = { name: (EG.cloud ? EG.cloud.state().deviceName : "") + "（この端末）", self: true, log: EG.ttsLog.get(), updatedAt: Date.now() };

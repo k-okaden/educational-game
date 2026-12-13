@@ -9,6 +9,11 @@
   <meta name="theme-color" content="#fff8ec" />
   <link rel="stylesheet" href="../../shared/core.css" />
   <style>
+    /* ブロックを タップして かぞえる（#52） */
+    #stage .eg-block, #stage .eg-rod { cursor: pointer; }
+    #stage .eg-rod { position: relative; }
+    #stage .eg-rod .rod-n { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); text-align: center; font-weight: 800; line-height: 1.1; font-size: calc(var(--size, 30px) * .8); color: #e07b00; }
+    #stage .eg-block.counted { outline: 4px solid #ffc93c; outline-offset: 1px; }
     .levels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(var(--u) * 2.5); width: min(900px, 100%); margin: 0 auto; }
     .levels .eg-btn { min-height: calc(var(--u) * 24); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px 8px; font-size: clamp(22px, calc(var(--u) * 4.4), 40px); }
     .levels .eg-btn .e { font-size: calc(var(--u) * 7); line-height: 1; display: block; margin-bottom: 6px; }

@@ -213,11 +213,12 @@
     { id: "kka", em: "🌙☀️", t: "きのう・きょう・あした", s: "あしたは なんようび？", c: "#2ecc71" },
     { id: "find", em: "🔍", t: "カレンダーで さがそう", s: "15にちは どこ？", c: "#ff9f43" },
     { id: "bingo", em: "🎉", t: "ようび ビンゴ", s: "そろえて ビンゴ！", c: "#a66cff" },
+    { id: "mtrain", em: "🚄", t: "つきの でんしゃ", s: "1がつの つぎ？", c: "#e0607e" },
   ];
   function showMenu() {
     show("menu");
     setTitle("カレンダー");
-    const box = el(`<div class="dz"><div class="menu3 four"></div></div>`);
+    const box = el(`<div class="dz"><div class="menu3 five"></div></div>`);
     MODES.forEach((m) => {
       const b = el(`<button class="mcard"><span class="em">${m.em}</span><span><span class="t">${m.t}</span><span class="s" style="display:block">${m.s}</span></span></button>`);
       b.style.setProperty("--mc", m.c);
@@ -243,7 +244,7 @@
       return;
     }
     fits.play.innerHTML = "";
-    ({ train, kka, find })[mode]();
+    ({ train, kka, find, mtrain })[mode]();
   }
   async function done() {
     EG.stars.add(GAME_ID);
@@ -312,6 +313,59 @@
     fits.play.appendChild(box);
     EG.sayPrefetch([WD[ans].say + "！"], "ja");
     EG.sayPrefetch([WD[ans].en + "!"], "en");
+    EG.wait(300).then(speak);
+  }
+
+  // ---------- ⑥ つきの でんしゃ（#53）：12かげつ の でんしゃ。6りょうずつ 見せて、ぬけた つきを えらぶ ----------
+  // 色は きせつ（ふゆ あお・はる ピンク・なつ みどり・あき オレンジ）
+  const SEASON = (m) => ["#5aa9e6", "#5aa9e6", "#ff8fb1", "#ff8fb1", "#ff8fb1", "#3cbf7a", "#3cbf7a", "#3cbf7a", "#f39c3d", "#f39c3d", "#f39c3d", "#5aa9e6"][m];
+  const SEASON_EM = ["⛄", "👹", "🎎", "🌸", "🎏", "☔", "🎋", "🍉", "🎑", "🍠", "🍁", "🎄"];
+  const monLabel = (m) => `${m + 1}<small>がつ</small>`;
+  function mtrain() {
+    let ans;
+    do { ans = EG.randInt(0, 11); } while (String(ans) === lastQ);
+    lastQ = String(ans);
+    const at = EG.randInt(1, 4); // 6りょうの なかで ぬける ばしょ（はしっこは さける）
+    const start = (ans - at + 12) % 12;
+    const months = Array.from({ length: 6 }, (_, i) => (start + i) % 12);
+    const useNext = Math.random() < 0.65;
+    const ref = useNext ? (ans + 11) % 12 : (ans + 1) % 12;
+    const qHtml = `${ref + 1}がつの ${useNext ? "つぎ" : "まえ"}は なんがつ？`;
+    const qSay = `${ref + 1}月の、${useNext ? "次" : "前"}は、何月？`;
+    const speak = () => ja(qSay);
+    const box = el(`<div class="dz col train-l"></div>`);
+    const wrap = el(`<div class="train-wrap"><div class="train mon"></div><div class="rail"></div></div>`);
+    const tr = wrap.firstChild;
+    tr.appendChild(el(`<div class="car head"><b>🚄</b></div>`));
+    let missCar;
+    const carHtml = (m) => `<div class="car"><i>${SEASON_EM[m]}</i><b>${m + 1}</b><span>がつ</span></div>`;
+    months.forEach((m) => {
+      const car = el(m === ans ? `<div class="car miss"><b>？</b></div>` : carHtml(m));
+      car.style.setProperty("--wc", SEASON(m));
+      if (m === ans) missCar = car;
+      tr.appendChild(car);
+    });
+    const others = EG.shuffle([(ans + 1) % 12, (ans + 11) % 12, (ans + 2) % 12, (ans + 10) % 12]).slice(0, 2); // ちかい つきで まよわせる
+    const opts = EG.shuffle([ans, ...others]);
+    const a = choices("n3", opts, ans, {
+      label: monLabel,
+      onCorrect: async () => {
+        missCar.className = "car fill";
+        missCar.innerHTML = `<i>${SEASON_EM[ans]}</i><b>${ans + 1}</b><span>がつ</span>`;
+        await ja(`${ans + 1}月！`);
+        await en(MONTH_EN[ans] + "!");
+        tr.classList.add("run");
+        EG.sfx.pop(3);
+        await EG.wait(1100);
+        done();
+      },
+      onWrong: (v) => ja(`${v + 1}月`),
+    });
+    [...a.children].forEach((b, i) => { b.classList.add("wd"); b.style.setProperty("--wc", SEASON(opts[i])); });
+    box.append(progress(), qbar(qHtml, speak), wrap, a);
+    fits.play.appendChild(box);
+    EG.sayPrefetch([`${ans + 1}月！`], "ja");
+    EG.sayPrefetch([MONTH_EN[ans] + "!"], "en");
     EG.wait(300).then(speak);
   }
 

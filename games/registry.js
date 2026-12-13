@@ -15,10 +15,12 @@
  *   dev     : true にすると、おとなメニュー「端末」で dev モードをオンにした端末だけに出る（#44）
  * EG_CATEGORIES に href を書くと、ゲーム一覧を通らずに そのページを開く
  */
-/* さいしょのメニュー（さんすう・こくご）。ふやすときは ここに足して、ゲームの category に id を書く */
+/* さいしょのメニュー（さんすう・こくご・カレンダー）。href があるものは ゲーム一覧を通らずに そのまま開く。ふやすときは ここに足して、ゲームの category に id を書く */
 window.EG_CATEGORIES = [
   { id: "sansu", title: "さんすう", sub: "かず・けいさん", emoji: "🔢", color: "#4f8ff7" },
   { id: "kokugo", title: "こくご", sub: "ひらがな", symbol: "あ", color: "#ff6fa5" },
+  // カレンダー（#47）：さんすう・こくご と ならぶ ジャンル（#56）。ゲームが1つなので 一覧を通らずに そのまま開く
+  { id: "calendar", title: "カレンダー", sub: "ようび・ひにち", emoji: "📅", color: "#9b8cf2", href: "games/calendar/index.html", tags: ["ひにち", "えいご"] },
   // ごはん モンスター（#44）：作りかけ。おとなメニュー「端末」の dev モードをオンにした端末だけに出る
   { id: "gohan-monster", title: "ごはん モンスター", sub: "たべて そだてよう", emoji: "🥚", color: "#f0a030", href: "games/gohan-monster/index.html", dev: true },
 ];
@@ -73,16 +75,6 @@ window.EG_GAMES = [
     href: "games/math-blocks/index.html?op=div",
     category: "sansu",
     tags: ["かず", "けいさん"],
-  },
-  {
-    id: "calendar",
-    title: "カレンダー",
-    sub: "ようび・ひにち",
-    emoji: "📅",
-    color: "#9b8cf2",
-    href: "games/calendar/index.html",
-    category: "sansu",
-    tags: ["ひにち", "えいご"],
   },
   {
     id: "hiragana-fishing",

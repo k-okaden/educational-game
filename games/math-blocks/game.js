@@ -155,6 +155,7 @@
     eq.onclick = speakQ;
 
     const view = drawers[OP](q);
+    tapCount.reset();
     if (level.hint === "button") {
       stageBox.classList.add("eg-hidden");
       const hb = document.createElement("button");
@@ -202,6 +203,7 @@
         return;
       }
       showHint();
+      tapCount.off();
       word.textContent = "いっしょに かぞえよう";
       await EG.say("いっしょに かぞえよう", "ja");
       await view.celebrate();
@@ -212,6 +214,7 @@
     EG.renderChoices(choicesEl, EG.makeChoices(q.answer, 3, 0, max), q.answer, {
       guide,
       onCorrect: async (v, b, { firstTry } = {}) => {
+        tapCount.off();
         view.cleanup?.();
         stageBox.classList.remove("eg-hidden");
         const qEl = eq.querySelector(".q");
@@ -230,6 +233,31 @@
       },
     });
   }
+
+  /**
+   * ブロックを タップして かぞえる（#52）：おした じゅんに 1, 2, 3…（10のぼうは +10）。
+   * こたえの ボタンとは べつで、せいかい・まちがいには かんけいしない。おなじ ブロックは 1かいだけ
+   */
+  const tapCount = (() => {
+    let n = 0, on = true, seen = new WeakSet();
+    stageBox.addEventListener("pointerdown", (e) => {
+      if (!on || stageBox.classList.contains("eg-hidden")) return;
+      const rod = e.target.closest(".eg-rod");
+      const el = rod || e.target.closest(".eg-block");
+      if (!el || !stage.contains(el) || seen.has(el) || el.classList.contains("gone") || el.style.visibility === "hidden") return;
+      seen.add(el);
+      n += rod ? 10 : 1;
+      el.classList.remove("tapped"); void el.offsetWidth; el.classList.add("tapped", "counted");
+      if (rod) {
+        const t = rod.querySelector(".rod-n") || rod.appendChild(Object.assign(document.createElement("span"), { className: "rod-n" }));
+        t.textContent = n;
+      } else el.innerHTML = `<span class="num">${n}</span>`;
+      EG.sfx.pop(Math.min(n, 20));
+      word.textContent = `${n}  ${EG.numberWord(n)}`;
+      EG.say(EG.numberWord(n), "en", { speed: 1.4 });
+    });
+    return { reset() { n = 0; on = true; seen = new WeakSet(); }, off() { on = false; } };
+  })();
 
   const div = (cls) => Object.assign(document.createElement("div"), { className: cls || "" });
   /** 10のぼう・ばらを 1つずつ光らせる（大きい数のとき。読み上げはしない） */

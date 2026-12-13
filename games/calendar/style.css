@@ -143,6 +143,15 @@
 
 /* ---- メニュー 4まい：横は 2×2 ---- */
 .menu3.four { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.menu3.five { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 22px; }
+.menu3.five .mcard { grid-column: span 2; }
+.menu3.five .mcard:nth-child(n+4) { grid-column: span 3; }
+.menu3.five .mcard .em { font-size: 76px; }
+.menu3.five .mcard .t { font-size: 27px; }
+@media (max-aspect-ratio: 5/4) { .menu3.five { grid-template-columns: 1fr; gap: 14px; } .menu3.five .mcard, .menu3.five .mcard:nth-child(n+4) { grid-column: span 1; } .menu3.five .mcard .em { font-size: 64px; } .menu3.five .mcard .t { font-size: 28px; } }
+/* つきの でんしゃ（#53） */
+.train.mon .car i { position: absolute; top: 10px; left: 0; right: 0; text-align: center; font-style: normal; font-size: 30px; line-height: 1; z-index: 1; }
+.train.mon .car b { font-size: 58px; }
 .menu3.four .mcard .em { font-size: 84px; }
 @media (max-aspect-ratio: 5/4) { .menu3.four { grid-template-columns: 1fr; gap: 18px; } .menu3.four .mcard .em { font-size: 80px; } }
 
