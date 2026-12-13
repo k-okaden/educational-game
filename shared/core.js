@@ -587,7 +587,7 @@
   //   eg.remote   : { pid: { stars: {...}, games: {...} } }  ほかの端末のぶん（cloud.js が合計して書く）
   // sessionStorage
   //   eg.current  : いま遊んでいるこども（アプリを開くたびに「だれが あそぶ？」で選ぶ）
-  const K = { mode: "eg.mode", profiles: "eg.profiles", deleted: "eg.deleted", local: "eg.local", remote: "eg.remote", current: "eg.current", hiddenAt: "eg.hiddenAt" };
+  const K = { mode: "eg.mode", profiles: "eg.profiles", deleted: "eg.deleted", local: "eg.local", remote: "eg.remote", current: "eg.current", hiddenAt: "eg.hiddenAt", merged: "eg.merged" };
   EG.KEYS = K;
   EG.SCHEMA_VERSION = 1;
   const getJ = (k) => safeJSON(localStorage.getItem(k));
@@ -656,6 +656,71 @@
     },
   };
 
+  /**
+   * ゲームの記録を合わせる（#50）：数は大きい方、リストは両方、オブジェクトは中身ごとに合わせる、
+   * true/false は どちらかが true なら true、文字は a を使う。（ずかん・はんこ・ごはんの できごと・レベル などが消えないように）
+   */
+  function mergeData(a, b) {
+    if (a === undefined || a === null) return b;
+    if (b === undefined || b === null) return a;
+    if (typeof a === "number" && typeof b === "number") return Math.max(a, b);
+    if (typeof a === "boolean" && typeof b === "boolean") return a || b;
+    if (Array.isArray(a) && Array.isArray(b)) {
+      const seen = new Set(), out = [];
+      for (const x of a.concat(b)) { const k = JSON.stringify(x); if (!seen.has(k)) { seen.add(k); out.push(x); } }
+      return out;
+    }
+    if (typeof a === "object" && typeof b === "object" && !Array.isArray(a) && !Array.isArray(b)) {
+      const out = Object.assign({}, a);
+      for (const [k, v] of Object.entries(b)) out[k] = mergeData(a[k], v);
+      return out;
+    }
+    return a;
+  }
+  EG.mergeData = mergeData;
+  /** この端末の記録 L の中で、from のぶんを to に移す（ほしは足し算、ゲームの記録は合わせる） */
+  function moveLocal(L, from, to, remoteGames = {}) {
+    L.profiles = L.profiles || {};
+    const F = L.profiles[from];
+    if (!F) return;
+    const T = (L.profiles[to] = L.profiles[to] || {});
+    T.stars = T.stars || {}; T.games = T.games || {};
+    for (const [g, n] of Object.entries(F.stars || {})) T.stars[g] = (T.stars[g] || 0) + (+n || 0);
+    for (const [g, rec] of Object.entries(F.games || {})) {
+      const d = mergeData(mergeData(T.games[g] && T.games[g].d, rec && rec.d), remoteGames[g] && remoteGames[g].d);
+      T.games[g] = { d, t: Date.now() };
+    }
+    delete L.profiles[from];
+  }
+  EG.moveLocal = moveLocal;
+  /**
+   * こどもを まとめる（#50）：from を to に入れて、from を消す。
+   * クラウドでは「まとめた」ことを おうちに残し、ほかの端末の from の記録も、同期のときに to に移す。
+   */
+  EG.profiles.merge = (from, to) => {
+    if (!from || !to || from === to) return;
+    const all = EG.profiles.all();
+    if (!all[from] || !all[to]) return;
+    const L = getJ(K.local), R = getJ(K.remote);
+    // ほかの端末から来ている from のぶんは、表示用に to へ足しておく（次の同期で計算し直す。この端末の記録には入れない＝二重に数えない）
+    const rf = R[from];
+    if (rf) {
+      const RT = (R[to] = R[to] || { stars: {}, games: {} });
+      RT.stars = RT.stars || {}; RT.games = RT.games || {};
+      for (const [g, n] of Object.entries(rf.stars || {})) RT.stars[g] = (RT.stars[g] || 0) + (+n || 0);
+      for (const [g, rec] of Object.entries(rf.games || {})) RT.games[g] = { d: mergeData(RT.games[g] && RT.games[g].d, rec && rec.d), t: Math.max((RT.games[g] && RT.games[g].t) || 0, (rec && rec.t) || 0) };
+      delete R[from];
+    }
+    moveLocal(L, from, to, (R[to] && R[to].games) || {});
+    putJ(K.local, L); putJ(K.remote, R);
+    delete all[from]; putJ(K.profiles, all);
+    const del = getJ(K.deleted); del[from] = Date.now(); putJ(K.deleted, del);
+    const mg = getJ(K.merged); mg[from] = to; putJ(K.merged, mg);
+    if (ss.get(K.current) === from) ss.set(K.current, to);
+    EG.stars.refresh(false);
+    changed("profiles"); dirty();
+  };
+
   // 旧バージョン（こども機能より前）の ほし を、最初に作ったこどもに引きつぐ
   function migrateLegacyStars(pid) {
     const old = localStorage.getItem("eg.stars");
@@ -665,7 +730,9 @@
     L.profiles[pid] = L.profiles[pid] || { stars: {}, games: {} };
     for (const [g, n] of Object.entries(safeJSON(old))) L.profiles[pid].stars[g] = (L.profiles[pid].stars[g] || 0) + (+n || 0);
     putJ(K.local, L);
-    ["eg.stars", "eg.stars.others", "eg.cloud"].forEach((k) => { try { localStorage.removeItem(k); } catch { /* noop */ } });
+    ["eg.stars", "eg.stars.others"].forEach((k) => { try { localStorage.removeItem(k); } catch { /* noop */ } });
+    // 旧方式（メール＋パスワード）のログイン情報だけ消す。いまのログイン情報（joined）は消さない（#50）
+    if (!safeJSON(localStorage.getItem("eg.cloud")).joined) { try { localStorage.removeItem("eg.cloud"); } catch { /* noop */ } }
   }
 
   const curId = () => { const p = EG.profiles.current(); return p ? p.id : null; };
@@ -1134,5 +1201,18 @@
   EG.loadScript = loadScript;
   let cloudP = null;
   EG.loadCloud = () => cloudP || (cloudP = loadScript(EG.ROOT + "shared/cloud.js").then(() => EG.cloud).catch(() => { cloudP = null; return null; }));
+  // ゲストに切りかわっていても、この端末に ログイン情報が残っていれば クラウドに戻す（#50）
+  // （ネットが弱くて cloud.js を読みこめなかったときに、ゲストに切りかわってしまう不具合があった）
+  (() => {
+    const c = safeJSON(localStorage.getItem("eg.cloud"));
+    if (EG.mode.get() === "guest" && c.uid && c.joined && c.hid && c.apiKey && c.projectId) {
+      safeSet(K.mode, "cloud");
+      try { sessionStorage.setItem("eg.cloudRestored", "1"); } catch { /* noop */ }
+    }
+  })();
   EG.cloudReady = EG.mode.get() === "cloud" ? EG.loadCloud() : Promise.resolve(null);
+  // 読みこめなかったときは、つながったとき・画面にもどったときに 読みこみ直す（ゲストにはしない）
+  const retryCloud = () => { if (!EG.cloud && EG.mode.get() === "cloud") EG.loadCloud(); };
+  window.addEventListener("online", retryCloud);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") retryCloud(); });
 })();

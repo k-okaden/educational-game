@@ -18,6 +18,7 @@
  *     schemaVersion : データの形のバージョン
  *     profiles      : { pid: { name, icon, color, createdAt, updatedAt } }   こども一覧
  *     deleted       : { pid: 時刻 }   消したこども
+ *     merged        : { 消したpid: まとめ先のpid }   まとめたこども（ほかの端末の記録も まとめ先に移す。#50）
  *     resets        : { pid: 時刻 }   ほしを 0 にした時刻
  *     wipedAt       : クラウドのデータをぜんぶ消した時刻
  *     tts           : 自然な読み上げ（Azure）の設定 { key, region, jaVoice, enVoice, en, names }（#35）
@@ -192,11 +193,11 @@
     let doc;
     try { doc = await getHousehold(); }
     catch (e) {
-      if (e instanceof Forbidden && myGen === gen) return kicked(); // おうちから外された
+      if (e instanceof Forbidden && myGen === gen) return kicked("Firestore に入れなくなりました（403）。ルールが変わったか、おうちから外された可能性があります"); // おうちから外された
       throw e;
     }
     if (myGen !== gen) return;
-    if (!doc || !doc.members || !doc.members[st.uid]) return kicked();
+    if (!doc || !doc.members || !doc.members[st.uid]) return kicked(!doc ? "おうちのデータが見つかりませんでした" : "ほかの端末の操作で、この端末がおうちから外されました");
     const now = Date.now();
 
     // 0) オフライン中に「星を0にする」をしていたら、いま送る（#36）
@@ -214,7 +215,7 @@
     const wipedAt = doc.wipedAt || 0;
     if (wipedAt > (seen.wipedAt || 0)) {
       seen.wipedAt = wipedAt;
-      putJ(K.profiles, {}); putJ(K.deleted, {}); putJ(K.local, {}); putJ(K.remote, {});
+      putJ(K.profiles, {}); putJ(K.deleted, {}); putJ(K.local, {}); putJ(K.remote, {}); putJ(K.merged, {});
       EG.profiles.unselect();
     }
 
@@ -227,12 +228,21 @@
     for (const id of Object.keys(deleted)) delete profiles[id];
     putJ(K.profiles, profiles);
     putJ(K.deleted, deleted);
+    // まとめたこども（#50）：A → B → C のように続いていても、最後のまとめ先にする
+    const merged = Object.assign({}, doc.merged || {}, getJ(K.merged));
+    putJ(K.merged, merged);
+    const target = (id) => { let t = id; for (let i = 0; i < 8 && merged[t] && !profiles[t]; i++) t = merged[t]; return profiles[t] ? t : null; };
 
     // 3) この端末の記録から、消したこどもを取り除き、ほしのリセットを反映
     const resets = doc.resets || {};
     const L = getJ(K.local);
     L.profiles = L.profiles || {};
-    for (const id of Object.keys(L.profiles)) if (!profiles[id]) delete L.profiles[id];
+    for (const id of Object.keys(L.profiles)) {
+      if (profiles[id]) continue;
+      const to = target(id);
+      if (to) EG.moveLocal(L, id, to); // まとめた子の記録は まとめ先に移す（消さない）
+      else delete L.profiles[id];
+    }
     for (const [id, t] of Object.entries(resets)) {
       if (t > (seen.resets[id] || 0)) {
         seen.resets[id] = t;
@@ -248,13 +258,17 @@
       if (d.id === st.deviceId) continue;
       const t = d.updatedAt || 0;
       if (t < wipedAt) continue; // ぜんぶ消す より前の記録は使わない
-      for (const [pid, P] of Object.entries(d.profiles || {})) {
-        if (!profiles[pid]) continue;
+      for (const [pid0, P] of Object.entries(d.profiles || {})) {
+        const pid = profiles[pid0] ? pid0 : target(pid0); // まとめた子のぶんは まとめ先に数える
+        if (!pid) continue;
         const r = (R[pid] = R[pid] || { stars: {}, games: {} });
         if (t >= (resets[pid] || 0)) {
           for (const [g, n] of Object.entries(P.stars || {})) r.stars[g] = (r.stars[g] || 0) + (+n || 0);
         }
-        for (const [g, s] of Object.entries(P.games || {})) if (!r.games[g] || s.t > r.games[g].t) r.games[g] = s;
+        for (const [g, s] of Object.entries(P.games || {})) {
+          if (pid !== pid0 && r.games[g]) r.games[g] = { d: EG.mergeData(r.games[g].d, s.d), t: Math.max(r.games[g].t, s.t) };
+          else if (!r.games[g] || s.t > r.games[g].t) r.games[g] = s;
+        }
       }
     }
     putJ(K.remote, R);
@@ -274,8 +288,8 @@
 
     // 5) 送る（こども一覧と、この端末のぶん）
     await fs("PATCH", "", {
-      body: { fields: fields({ schemaVersion: EG.SCHEMA_VERSION, profiles, deleted }) },
-      mask: ["schemaVersion", "profiles", "deleted"],
+      body: { fields: fields({ schemaVersion: EG.SCHEMA_VERSION, profiles, deleted, merged }) },
+      mask: ["schemaVersion", "profiles", "deleted", "merged"],
     });
     await fs("PATCH", "/devices/" + st.deviceId, { body: { fields: fields({ profiles: L.profiles, ttsLog: EG.ttsLog.get(), updatedAt: now }) } });
 
@@ -286,7 +300,9 @@
   }
 
   /** この端末が おうちから外された → 記録はゲストとして端末に残す */
-  function kicked() {
+  function kicked(why = "") {
+    // なぜゲストになったかを残す（おとなメニューに出す。#50）
+    try { localStorage.setItem("eg.cloudKicked", JSON.stringify({ t: Date.now(), why })); } catch { /* noop */ }
     EG.tts.setLocal(null);
     st = { deviceId: st.deviceId, deviceName: st.deviceName };
     save();
@@ -408,12 +424,12 @@
     for (const d of docs) await fs("DELETE", "/devices/" + d.id);
     const now = Date.now();
     await fs("PATCH", "", {
-      body: { fields: fields({ schemaVersion: EG.SCHEMA_VERSION, profiles: {}, deleted: {}, resets: {}, wipedAt: now }) },
-      mask: ["schemaVersion", "profiles", "deleted", "resets", "wipedAt"],
+      body: { fields: fields({ schemaVersion: EG.SCHEMA_VERSION, profiles: {}, deleted: {}, merged: {}, resets: {}, wipedAt: now }) },
+      mask: ["schemaVersion", "profiles", "deleted", "merged", "resets", "wipedAt"],
     });
     st.seen = { resets: {}, wipedAt: now };
     save();
-    putJ(K.profiles, {}); putJ(K.deleted, {}); putJ(K.local, {}); putJ(K.remote, {});
+    putJ(K.profiles, {}); putJ(K.deleted, {}); putJ(K.local, {}); putJ(K.remote, {}); putJ(K.merged, {});
     EG.profiles.unselect();
     emit();
   }

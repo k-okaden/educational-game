@@ -317,3 +317,6 @@ button {
 /* ===== <dialog> がない古い Safari（iPadOS 15.4 未満）向け ===== */
 dialog.eg-dialog-fallback { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 90; margin: 0; }
 .eg-dialog-backdrop { position: fixed; top: 0; right: 0; bottom: 0; left: 0; background: rgba(59,47,42,.45); z-index: 89; }
+
+/* 中だけ指でスクロールできる枠（ログ・保存データの中身など。core.js の touchmove 止めから外す。#50） */
+.eg-scroll { overflow: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; overscroll-behavior: contain; }

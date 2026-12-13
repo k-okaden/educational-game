@@ -68,20 +68,47 @@
 
   /** おうちに入ったあとの共通処理（この端末のこどもを引きつぐか聞く） */
   async function afterLogin(cloud, loginFn, { created = false } = {}) {
-    const hadKids = EG.profiles.list().length;
+    const mine = EG.profiles.list().map((k) => k.id); // この端末の子ども
     const res = await loginFn();
-    if (!res.sameAccount) {
-      putJ(K.remote, {});
-      if (hadKids && !confirm(`この端末の子ども（${hadKids}人）をクラウドに引き継ぎますか？\n\n「キャンセル」を押すと、この端末の記録は削除して、クラウドの記録を使います。`)) {
-        putJ(K.profiles, {}); putJ(K.local, {}); putJ(K.deleted, {});
-        EG.profiles.unselect();
-      }
-    }
+    if (!res.sameAccount) putJ(K.remote, {});
+    // この端末の記録は消さずに、そのままクラウドに送る（#50）
     EG.mode.set("cloud");
     await cloud.syncNow();
+    if (!res.sameAccount && mine.length) {
+      if (askMerge(mine)) await cloud.syncNow();
+    }
     EG.toast(created ? "「おうち」を作りました" : "ログインしました");
     route();
     if (created) openAdult({ firstQr: true }); // QR を保存してもらう
+  }
+
+  /**
+   * ログインしたあと、この端末の子どもと クラウドにいた子どもが同じ子なら まとめる（#50）
+   * @param {string[]} mine  ログイン前から この端末にいた子どもの ID
+   * @returns {boolean} まとめたか
+   */
+  function askMerge(mine) {
+    let did = false;
+    const all = () => EG.profiles.list();
+    for (const id of mine) {
+      const me = EG.profiles.get(id);
+      if (!me) continue;
+      const others = all().filter((k) => !mine.includes(k.id)); // ほかの端末から来た子ども
+      if (!others.length) break;
+      let to = null;
+      const same = others.find((k) => k.name === me.name);
+      if (same) {
+        if (confirm(`この端末の「${me.name}」と、クラウドにいた「${same.name}」は同じ子どもですか？\n\nOK：1人にまとめます（星は合計、ゲームの記録は両方を合わせます）\nキャンセル：別の子どもとして残します`)) to = same;
+      } else {
+        const ans = prompt(`この端末の「${me.name}」を、クラウドにいた子どもとまとめますか？ 番号を入力してください。\n` +
+          others.map((k, i) => `${i + 1}: ${k.name}`).join("\n") + `\n（空欄：まとめずに、別の子どもとして残す）`);
+        const n = parseInt(ans || "", 10);
+        if (others[n - 1]) to = others[n - 1];
+      }
+      if (to) { EG.profiles.merge(me.id, to.id); did = true; }
+    }
+    if (did) EG.toast("子どもをまとめました");
+    return did;
   }
 
   // ---------- ③ QR 読み取り ----------
@@ -675,7 +702,7 @@
       const row = document.createElement("div");
       row.className = "a-kid";
       row.style.setProperty("--kc", p.color);
-      row.innerHTML = `<span class="ic eg-center"></span><span class="nm"></span><button class="cl"></button><button class="rs">星を0に</button><button class="del">削除</button>`;
+      row.innerHTML = `<span class="ic eg-center"></span><span class="nm"></span><button class="cl"></button><button class="mg">まとめる</button><button class="rs">星を0に</button><button class="del">削除</button>`;
       const CALLS = ["", "くん", "ちゃん", "さん"];
       row.querySelector(".cl").textContent = "呼び方：" + (p.call || "なし");
       row.querySelector(".cl").onclick = () => {
@@ -687,6 +714,20 @@
       row.querySelector(".nm").textContent = `${p.name}　⭐${EG.stars.get(null, p.id)}`;
       row.querySelector(".rs").onclick = () => {
         if (confirm(`${p.name} の星を0にしますか？`)) { EG.stars.reset(p.id); fillAdult(); }
+      };
+      // 同じ子どもが2人になってしまったとき用（#50）
+      row.querySelector(".mg").hidden = list.length < 2;
+      row.querySelector(".mg").onclick = () => {
+        const others = list.filter((k) => k.id !== p.id);
+        const ans = prompt(`「${p.name}」を、どの子どもにまとめますか？ 番号を入力してください。\n` +
+          others.map((k, i) => `${i + 1}: ${k.name}（⭐${EG.stars.get(null, k.id)}）`).join("\n") +
+          `\n\n「${p.name}」の星はまとめ先に足し、ゲームの記録は両方を合わせます。「${p.name}」は一覧から消えます。`);
+        const to = others[parseInt(ans || "", 10) - 1];
+        if (!to) return;
+        if (!confirm(`「${p.name}」を「${to.name}」にまとめます。よろしいですか？${EG.mode.get() === "cloud" ? "\n（ほかの端末にも反映されます）" : ""}`)) return;
+        EG.profiles.merge(p.id, to.id);
+        EG.toast(`「${to.name}」にまとめました`);
+        fillAdult();
       };
       row.querySelector(".del").onclick = () => {
         if (doubleConfirm(`${p.name} を削除します。星・進み具合も消えます${EG.mode.get() === "cloud" ? "（ほかの端末からも）" : ""}。`)) {
@@ -708,7 +749,15 @@
     $("a-guest").hidden = isCloud;
     $("a-cloud").hidden = !isCloud;
     dlg.querySelectorAll(".cloud-only").forEach((b) => (b.hidden = !isCloud));
-    if (!isCloud) return;
+    if (!isCloud) {
+      // なぜゲストになったか（#50）
+      let k = null;
+      try { k = JSON.parse(localStorage.getItem("eg.cloudKicked") || "null"); } catch { /* noop */ }
+      $("a-kicked").hidden = !k;
+      if (k) $("a-kicked").textContent = `${fmtTime(k.t)} にゲストに切り替わりました：${k.why || "理由不明"}。もう一度ログインすると、この端末の記録は消さずにクラウドへ送ります。`;
+      return;
+    }
+    try { localStorage.removeItem("eg.cloudKicked"); } catch { /* noop */ }
     const s = EG.cloud.state();
     $("a-cloud-info").innerHTML = "";
     $("a-cloud-info").append(
@@ -841,6 +890,7 @@
       ["遊んでいる子", kid ? kid.name : "—"],
       ["データの形式", "v" + EG.SCHEMA_VERSION],
       ["ログイン", c.uid ? "はい" : "いいえ"],
+      ["ログイン情報の残り", (() => { let x = {}; try { x = JSON.parse(localStorage.getItem("eg.cloud") || "{}") || {}; } catch { /* noop */ } return x.joined && x.hid ? "あり（おうちに参加ずみ）" : x.uid ? "あり（参加していない）" : "なし"; })()],
       ["Firebase", c.projectId || "—"],
       ["おうちID", c.hid ? c.hid.slice(0, 4) + "…" : "—"],
       ["最後の同期", fmtTime(c.lastSync)],
@@ -906,7 +956,12 @@
   (async () => {
     await EG.cloudReady;
     // 旧方式（メール＋パスワード）のままの端末などは ゲストにもどす
-    if (EG.mode.get() === "cloud" && !(EG.cloud && EG.cloud.isLoggedIn())) EG.mode.set("guest");
+    // cloud.js を読みこめなかっただけ（ネットが弱い など）のときは ゲストにしない（#50）
+    if (EG.mode.get() === "cloud" && EG.cloud && !EG.cloud.isLoggedIn()) EG.mode.set("guest");
+    if (sessionStorage.getItem("eg.cloudRestored")) {
+      sessionStorage.removeItem("eg.cloudRestored");
+      EG.toast("クラウド保存に戻しました（この端末の記録も同期します）");
+    }
     if (await handleJoinHash()) return;
     route();
   })();

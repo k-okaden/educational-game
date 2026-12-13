@@ -184,6 +184,7 @@
       <div>
         <div id="a-guest">
           <p class="note">現在はゲスト（この端末だけに保存）です。</p>
+          <p class="err" id="a-kicked" hidden></p>
           <button class="eg-btn sub wide" id="a-login">ログインする</button>
         </div>
         <div id="a-cloud" hidden>
@@ -226,7 +227,7 @@
             <p class="lbl2">読み上げのログ（端末の声になったとき など）</p>
             <p class="note">各端末の最新200件です。同期すると、ほかの端末の分も見られます。子どもの名前は「◯◯」に伏せています。</p>
             <table class="dbg log-sum" id="l-sum"></table>
-            <pre id="l-list" class="log-list"></pre>
+            <pre id="l-list" class="log-list eg-scroll"></pre>
             <div class="row2 log-btns">
               <button class="eg-btn sub" id="l-back">⬅️ 戻る</button>
               <button class="eg-btn sub" id="l-sync">🔄 更新</button>
@@ -287,7 +288,7 @@
         <p class="lbl2">デバッグ情報</p>
         <table class="dbg" id="a-dbg"></table>
         <details class="note-box"><summary>保存データの中身（JSON）</summary>
-          <pre id="a-json"></pre>
+          <pre id="a-json" class="eg-scroll"></pre>
           <button class="eg-btn sub wide" id="a-copy">コピー</button>
         </details>
         <div class="danger-zone">
