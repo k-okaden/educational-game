@@ -83,6 +83,7 @@
   const GAME_ID = OP;
   const phrase = (q) => `${EG.numberWord(q.a)} ${CONFIG.word} ${EG.numberWord(q.b)}`;
   let level = null, qIndex = 0, lastKey = "";
+  let retry = []; // まちがえた問題に にた問題（さいごに もういちど。#51）
   // 画面に合わせて拡大・縮小（スクロールしない）
   EG.fit($("menu-fit"), { fill: true });
   const stageBox = $("stage");
@@ -115,7 +116,7 @@
     menu.classList.remove("eg-hidden");
   }
   function start(lv) {
-    level = lv; qIndex = 0;
+    level = lv; qIndex = 0; retry = [];
     menu.classList.add("eg-hidden");
     play.classList.remove("eg-hidden");
     next();
@@ -128,15 +129,23 @@
     return q;
   }
 
+  /** にた問題：たしざんは 入れかえ（2+3 → 3+2）、ほかは おなじレベルの べつの問題 */
+  function similar(q) {
+    if (OP === "add" && q.a !== q.b) return { a: q.b, b: q.a, answer: q.answer };
+    return newQuestion();
+  }
+
   // ---- 出題 ----
   function next() {
-    if (qIndex >= ROUND) {
+    let q, again = false;
+    if (qIndex >= ROUND && retry.length) { q = retry.shift(); again = true; lastKey = `${q.a},${q.b}`; }
+    else if (qIndex >= ROUND) {
       EG.showReward({ title: "ぜんぶ できたね！", emoji: "🏆", onAgain: () => start(level), onMenu: showMenu, menuLabel: CONFIG.title + "の はじめ" });
       return;
     }
-    EG.renderProgress(progressEl, qIndex, ROUND);
-    const q = newQuestion();
-    word.textContent = "";
+    EG.renderProgress(progressEl, Math.min(qIndex, ROUND), ROUND);
+    if (!q) q = newQuestion();
+    word.textContent = again ? "もういちど！" : "";
     eq.innerHTML = `<span class="a">${q.a}</span><span>${CONFIG.sym}</span><span class="b">${q.b}</span><span>=</span><span class="q">?</span>`;
 
     const speakQ = () => EG.say(phrase(q));
@@ -151,7 +160,7 @@
       const hb = document.createElement("button");
       hb.className = "eg-btn hint-btn";
       hb.textContent = "💡 ヒント";
-      hb.onclick = () => { EG.sfx.tap(); stageBox.classList.remove("eg-hidden"); hb.remove(); view.reveal?.(); };
+      hb.onclick = () => { EG.sfx.tap(); stageBox.classList.remove("eg-hidden"); hb.remove(); view.cleanup = null; view.reveal?.(); };
       stageBox.after(hb);
       view.cleanup = () => hb.remove();
     } else if (level.hint === "deal") {
@@ -160,34 +169,65 @@
       const hb = document.createElement("button");
       hb.className = "eg-btn hint-btn deal";
       hb.textContent = "🍪 くばる";
-      hb.onclick = () => { EG.sfx.tap(); hb.remove(); view.reveal?.(); };
+      hb.onclick = () => { EG.sfx.tap(); hb.remove(); view.cleanup = null; view.reveal?.(); };
       stageBox.after(hb);
       view.cleanup = () => hb.remove();
     } else {
       stageBox.classList.remove("eg-hidden");
       view.reveal?.();
     }
-    speakQ();
+    if (again) EG.say("もういちど、やってみよう", "ja").then(speakQ); else speakQ();
+
+    // まちがえたら：1かいめは ヒントを出して かぞえるよう さそう、2かいめは いっしょに こたえまで（#51）
+    let celebrated = false;
+    const showHint = () => {
+      if (stageBox.classList.contains("eg-hidden") || view.cleanup) {
+        stageBox.classList.remove("eg-hidden");
+        view.cleanup?.();
+        view.cleanup = null;
+        view.reveal?.();
+      }
+    };
+    const guide = async (v, n) => {
+      if (n === 1) {
+        showHint();
+        const more = v < q.answer;
+        word.textContent = `${v} より ${more ? "おおい" : "すくない"} よ`;
+        const say = EG.say(`${v}より、${more ? "おおい" : "すくない"}よ。ブロックを みてね。`, "ja");
+        if (OP !== "div") {
+          await EG.wait(OP === "sub" ? 1000 : 300);
+          await flashAll([...stage.querySelectorAll(".eg-rod, .eg-ones > .eg-block, .eg-blocks > .eg-block")], q.answer > 20 ? 60 : 110);
+        }
+        await say;
+        return;
+      }
+      showHint();
+      word.textContent = "いっしょに かぞえよう";
+      await EG.say("いっしょに かぞえよう", "ja");
+      await view.celebrate();
+      celebrated = true;
+    };
 
     const max = Math.max(level.max, q.answer + 2);
     EG.renderChoices(choicesEl, EG.makeChoices(q.answer, 3, 0, max), q.answer, {
-      onCorrect: async () => {
+      guide,
+      onCorrect: async (v, b, { firstTry } = {}) => {
         view.cleanup?.();
         stageBox.classList.remove("eg-hidden");
         const qEl = eq.querySelector(".q");
         qEl.textContent = q.answer;
         qEl.classList.add("done");
-        await view.celebrate();
+        if (!celebrated) await view.celebrate();
         word.textContent = `${phrase(q)} = ${EG.numberWord(q.answer)}`;
         await EG.say(`${phrase(q)} equals ${EG.numberWord(q.answer)}!`);
         EG.confetti(60);
         EG.stars.add(GAME_ID);
-        qIndex++;
-        EG.renderProgress(progressEl, qIndex, ROUND);
+        if (!firstTry && !again && retry.length < 2) retry.push(similar(q));
+        if (!again) qIndex++;
+        EG.renderProgress(progressEl, Math.min(qIndex, ROUND), ROUND);
         await EG.wait(1000);
         next();
       },
-      onWrong: (v) => EG.say(EG.numberWord(v)),
     });
   }
 

@@ -1092,32 +1092,72 @@
   };
 
   /** 選択肢ボタンを並べて、正解ならコールバック */
-  EG.renderChoices = (el, choices, answer, { label = (v) => v, onCorrect, onWrong } = {}) => {
+  /**
+   * 選んで答えるボタン（#51：あてずっぽうで すすまないよう、まちがえたら こたえへ みちびく）
+   * - guide(v, n)：n かいめの まちがいのとき ゲームが見せるヒント（await するあいだは おせない）
+   * - 2かいまちがえたら、のこりの まちがいを おせなくして、こたえのボタンを ひからせる
+   * - 1かいで あたったら「いっぱつ！」。onCorrect(v, b, { firstTry, wrongs })
+   */
+  EG.renderChoices = (el, choices, answer, { label = (v) => v, onCorrect, onWrong, guide } = {}) => {
     el.innerHTML = "";
     el.classList.add("eg-choices");
-    let locked = false;
+    let locked = false, wrongs = 0;
+    const btns = [];
+    const lead = () => {
+      btns.forEach(([v, b]) => {
+        if (v === answer) b.classList.add("lead");
+        else b.classList.add("bad", "off");
+      });
+    };
     choices.forEach((v) => {
       const b = document.createElement("button");
       b.className = "eg-btn";
       b.innerHTML = label(v);
-      b.addEventListener("click", () => {
+      btns.push([v, b]);
+      b.addEventListener("click", async () => {
         if (locked || b.classList.contains("bad")) return;
         if (v === answer) {
           locked = true;
+          b.classList.remove("lead");
           b.classList.add("good");
           EG.sfx.correct();
           EG.sfx.cheer();
+          const firstTry = wrongs === 0;
+          if (firstTry) ippatsu(b);
           // 歓声のあとに読み上げが始まるよう、少しだけ待つ
-          setTimeout(() => onCorrect && onCorrect(v, b), EG.settings.cheer && EG.settings.sound ? 550 : 0);
+          setTimeout(() => onCorrect && onCorrect(v, b, { firstTry, wrongs }), EG.settings.cheer && EG.settings.sound ? 550 : 0);
         } else {
           b.classList.add("bad");
           EG.sfx.wrong();
-          onWrong && onWrong(v, b);
+          wrongs++;
+          const n = wrongs;
+          locked = true;
+          try {
+            // 読み上げが 止まっても おせなくならないよう、長くても 10びょうで もどす
+            const p = guide ? guide(v, n) : onWrong && onWrong(v, b);
+            await Promise.race([p, EG.wait(10000)]);
+          } catch { /* noop */ }
+          locked = false;
+          if (n >= 2 && !el.querySelector(".good")) {
+            lead();
+            EG.say("ひかっている ボタンを おしてね", "ja");
+          }
         }
       });
       el.appendChild(b);
     });
   };
+  /** 1かいで あたったときの「✨いっぱつ！」（ごほうびを たすだけ。#51） */
+  function ippatsu(b) {
+    const r = b.getBoundingClientRect();
+    const d = document.createElement("div");
+    d.className = "eg-ippatsu";
+    d.textContent = "✨いっぱつ！";
+    d.style.left = r.left + r.width / 2 + "px";
+    d.style.top = r.top + "px";
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 1600);
+  }
 
   /** 進み具合の丸 */
   EG.renderProgress = (el, done, total) => {

@@ -10,6 +10,7 @@
   const menu = $("menu"), play = $("play"), word = $("word"), choicesEl = $("choices"), progressEl = $("progress");
 
   let max = 10, mode = null, qIndex = 0, last = 0;
+  let retry = [], again = false; // まちがえた数は さいごに もういちど（#51）
   // 画面に合わせて拡大・縮小（スクロールしない）
   EG.fit($("menu-fit"), { fill: true });
   const stage = EG.fit($("stage"), { max: 3 });
@@ -42,7 +43,7 @@
   }
 
   function start(m) {
-    mode = m; qIndex = 0;
+    mode = m; qIndex = 0; retry = [];
     menu.classList.add("eg-hidden");
     play.classList.remove("eg-hidden");
     next();
@@ -58,21 +59,23 @@
   const big = () => max === 100;
 
   function next() {
-    if (qIndex >= ROUND) {
+    again = qIndex >= ROUND && retry.length > 0;
+    if (qIndex >= ROUND && !again) {
       EG.showReward({ title: "ぜんぶ できたね！", emoji: "🏆", onAgain: () => start(mode), onMenu: showMenu, menuLabel: "かぞえようの はじめ" });
       return;
     }
-    EG.renderProgress(progressEl, qIndex, ROUND);
-    word.textContent = "";
+    EG.renderProgress(progressEl, Math.min(qIndex, ROUND), ROUND);
+    word.textContent = again ? "もういちど！" : "";
     choicesEl.innerHTML = "";
-    const n = pickNumber();
+    const n = again ? retry.shift() : pickNumber();
     ({ howmany, listen, tap })[mode](n);
   }
 
-  async function finishQuestion() {
+  async function finishQuestion(n, firstTry = true) {
     EG.stars.add(GAME_ID);
-    qIndex++;
-    EG.renderProgress(progressEl, qIndex, ROUND);
+    if (!firstTry && !again && retry.length < 2 && n != null) retry.push(n);
+    if (!again) qIndex++;
+    EG.renderProgress(progressEl, Math.min(qIndex, ROUND), ROUND);
     await EG.wait(900);
     next();
   }
@@ -121,16 +124,31 @@
     EG.sayPrefetch([EG.numberWord(n) + "!"], "en");
     const [lo, hi] = RANGES[max];
     const opts = EG.makeChoices(n, 3, Math.max(1, lo - 2), hi);
+    let counted = false;
     EG.renderChoices(choicesEl, opts, n, {
       label: numLabel,
-      onCorrect: async () => {
+      // まちがえたら：1かいめは「◯より おおい／すくない」と ブロックを光らせる、2かいめは いっしょに かぞえる（#51）
+      guide: async (v, k) => {
+        if (k === 1) {
+          const more = v < n;
+          word.textContent = `${v} より ${more ? "おおい" : "すくない"} よ`;
+          const say = EG.say(`${v}より、${more ? "おおい" : "すくない"}よ。よく みてね。`, "ja");
+          for (const it of items) { it.el.classList.remove("tapped"); void it.el.offsetWidth; it.el.classList.add("tapped"); await EG.wait(big() ? 90 : 140); }
+          await say;
+          return;
+        }
+        word.textContent = "いっしょに かぞえよう";
+        await EG.say("いっしょに かぞえよう", "ja");
         await countAlong(items);
+        counted = true;
+      },
+      onCorrect: async (v, b, { firstTry } = {}) => {
+        if (!counted) await countAlong(items);
         word.textContent = `${n}  ${EG.numberWord(n)}!`;
         EG.confetti(60);
         await EG.say(EG.numberWord(n) + "!");
-        finishQuestion();
+        finishQuestion(n, firstTry);
       },
-      onWrong: (v) => EG.say(EG.numberWord(v)),
     });
   }
 
@@ -150,16 +168,21 @@
     const opts = EG.makeChoices(n, max === 10 ? 3 : 4, Math.max(1, lo - 2), hi);
     EG.renderChoices(choicesEl, opts, n, {
       label: big() ? numLabel : (v) => v,
-      onCorrect: async () => {
+      onCorrect: async (v, b, { firstTry } = {}) => {
         box.innerHTML = "";
         if (big()) drawNumber(box, n, "c");
         else EG.renderBlocks(box, [{ count: n, color: "c" }], { size: BLOCK, numbers: true, stagger: 40 });
         word.textContent = `${n}  ${EG.numberWord(n)}!`;
         await EG.say(EG.numberWord(n) + "!");
         await EG.wait(500);
-        finishQuestion();
+        finishQuestion(n, firstTry);
       },
-      onWrong: (v) => { EG.say("This is " + EG.numberWord(v)); },
+      // まちがえたら：おした数を 読んでから、もういちど きかせる（#51）
+      guide: async (v) => {
+        await EG.say("This is " + EG.numberWord(v) + ".");
+        await EG.wait(300);
+        await EG.say("Listen! " + EG.numberWord(n) + ".");
+      },
     });
   }
 

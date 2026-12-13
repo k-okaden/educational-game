@@ -100,6 +100,7 @@
 #playFit .ans .eg-btn.wd { background: var(--wc); color: #fff; }
 #playFit .ans .eg-btn.good { outline: 8px solid #fff; box-shadow: 0 0 0 14px var(--good); background: var(--wc, var(--good)); }
 #playFit .ans .eg-btn.bad { opacity: .35; }
+#playFit .ans .eg-btn.lead { outline: 8px solid #fff; box-shadow: 0 0 0 14px #ffc83d, 0 0 36px 14px rgba(255,200,61,.9); }
 #playFit .ans .eg-btn.num.good { background: var(--good); }
 
 /* ---- ようびの でんしゃ ---- */
