@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<!-- じんべえざめ：あそびのひろば オリジナルの え -->
+<g stroke="#1f3448" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M312 150 L366 74 Q378 66 380 80 L360 150 L382 214 Q382 228 370 222 Z" fill="#46698a"/>
+  <path d="M196 100 Q214 44 246 46 Q240 78 250 104 Z" fill="#46698a"/>
+  <path d="M276 116 Q286 96 300 98 Q298 112 302 126 Z" fill="#46698a"/>
+  <path d="M34 152 Q34 98 118 92 Q232 84 322 136 Q338 150 322 164 Q232 216 118 210 Q34 206 34 152 Z" fill="#5a83a8"/>
+</g>
+<path d="M40 168 Q86 206 140 206 Q232 206 318 166 Q236 186 146 186 Q82 186 40 168 Z" fill="#eaf2f8"/>
+<g fill="#ffffff" opacity=".95">
+  <circle cx="132" cy="112" r="5"/><circle cx="156" cy="104" r="4"/><circle cx="178" cy="114" r="5"/><circle cx="150" cy="130" r="4"/>
+  <circle cx="204" cy="118" r="5"/><circle cx="230" cy="110" r="4"/><circle cx="252" cy="122" r="5"/><circle cx="222" cy="136" r="4"/>
+  <circle cx="276" cy="134" r="4"/><circle cx="296" cy="142" r="3.5"/><circle cx="186" cy="140" r="4"/><circle cx="260" cy="148" r="3.5"/>
+  <circle cx="110" cy="128" r="4"/><circle cx="168" cy="154" r="3.5"/><circle cx="208" cy="158" r="3.5"/><circle cx="240" cy="160" r="3"/>
+  <circle cx="88" cy="110" r="3.5"/><circle cx="72" cy="122" r="3"/>
+</g>
+<g fill="none" stroke="#9fc0db" stroke-width="4" stroke-linecap="round" opacity=".8">
+  <path d="M164 98 Q168 140 164 176"/><path d="M216 102 Q220 140 216 180"/><path d="M266 116 Q268 140 266 168"/>
+</g>
+<g fill="none" stroke="#1f3448" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M34 152 Q34 98 118 92 Q232 84 322 136 Q338 150 322 164 Q232 216 118 210 Q34 206 34 152 Z"/>
+  <path d="M38 166 Q70 176 104 168"/>
+  <path d="M120 140 Q116 152 120 164" stroke-width="4"/><path d="M130 138 Q126 152 130 166" stroke-width="4"/><path d="M140 138 Q136 152 140 166" stroke-width="4"/>
+</g>
+<path d="M146 186 Q150 238 200 252 Q194 222 192 190 Z" fill="#46698a" stroke="#1f3448" stroke-width="6" stroke-linejoin="round"/>
+<circle cx="84" cy="138" r="10" fill="#1f3448"/><circle cx="87" cy="134" r="3.5" fill="#fff"/>
+<ellipse cx="96" cy="160" rx="11" ry="6" fill="#ff8fa3" opacity=".55"/>
+<g fill="#bfe6ff" stroke="#7fb7d9" stroke-width="2"><circle cx="22" cy="118" r="6"/><circle cx="14" cy="96" r="4"/><circle cx="26" cy="80" r="3"/></g>
+</svg>

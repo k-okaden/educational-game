@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300">
+<!-- だいおういか：あそびのひろば オリジナルの え -->
+<g fill="none" stroke="#7a2430" stroke-width="16" stroke-linecap="round">
+  <path d="M190 186 Q200 240 160 262 Q120 280 96 254"/>
+  <path d="M206 192 Q230 250 280 258 Q320 262 330 230"/>
+</g>
+<g fill="none" stroke="#e0606e" stroke-width="10" stroke-linecap="round">
+  <path d="M190 186 Q200 240 160 262 Q120 280 96 254"/>
+  <path d="M206 192 Q230 250 280 258 Q320 262 330 230"/>
+</g>
+<g stroke="#7a2430" stroke-width="6" stroke-linejoin="round" stroke-linecap="round">
+  <path d="M170 176 Q150 210 128 222 Q150 226 182 196 Z" fill="#e0606e"/>
+  <path d="M182 182 Q174 222 160 240 Q184 236 196 196 Z" fill="#e0606e"/>
+  <path d="M214 184 Q228 222 250 236 Q258 220 226 182 Z" fill="#e0606e"/>
+  <path d="M226 178 Q258 204 280 210 Q276 194 236 170 Z" fill="#e0606e"/>
+  <path d="M200 16 Q238 50 244 110 Q248 160 236 186 Q200 200 164 186 Q152 160 156 110 Q162 50 200 16 Z" fill="#ef7a86"/>
+  <path d="M200 16 Q170 28 150 50 Q172 62 184 52 Z" fill="#e0606e"/>
+  <path d="M200 16 Q230 28 250 50 Q228 62 216 52 Z" fill="#e0606e"/>
+</g>
+<g fill="#c94a58" opacity=".6"><circle cx="186" cy="80" r="4"/><circle cx="212" cy="96" r="4"/><circle cx="196" cy="112" r="3"/><circle cx="220" cy="70" r="3"/></g>
+<circle cx="176" cy="152" r="16" fill="#fff" stroke="#7a2430" stroke-width="5"/><circle cx="224" cy="152" r="16" fill="#fff" stroke="#7a2430" stroke-width="5"/>
+<circle cx="179" cy="155" r="9" fill="#2a1418"/><circle cx="221" cy="155" r="9" fill="#2a1418"/>
+<circle cx="182" cy="151" r="3" fill="#fff"/><circle cx="224" cy="151" r="3" fill="#fff"/>
+<path d="M190 176 Q200 184 210 176" fill="none" stroke="#7a2430" stroke-width="4" stroke-linecap="round"/>
+</svg>

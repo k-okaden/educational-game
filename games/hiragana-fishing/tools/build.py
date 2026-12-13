@@ -15,6 +15,10 @@ credits = json.load(open(P('data/credits.json'))) if os.path.exists(P('data/cred
 skip = set(json.load(open(P('data/skip_images.json')))) if os.path.exists(P('data/skip_images.json')) else set()
 
 os.makedirs(P('img'), exist_ok=True)
+# イラスト（オリジナル、educational-game #55）：illust/<id>.svg があれば それを メインの えに する
+for c in creatures:
+    if os.path.exists(P('illust', c['id'] + '.svg')): c['illust'] = 'illust/' + c['id'] + '.svg'
+    else: c.pop('illust', None)
 out_credits = {}
 for c in creatures:
     cr = credits.get(c['id'])
@@ -41,6 +45,9 @@ lines = ['# クレジット / Credits', '',
          '## フォント / Font', '',
          '`fonts/KleeOne-*-kana.woff2` は Klee One（Copyright 2020 The Klee Project Authors）のひらがな・カタカナ・記号の部分だけを取り出したものです。',
          '[SIL Open Font License 1.1](fonts/OFL.txt)。', '',
+         '## イラスト / Illustrations', '',
+         '`illust/*.svg` は あそびのひろば のオリジナルのイラストです。プログラムと同じ MIT ライセンスです。',
+         'The SVG illustrations in `illust/` are original artwork made for this project (MIT, same as the code).', '',
          '## 写真 / Photos (Wikimedia Commons)', '',
          '各写真は元のライセンスのまま利用しています。`img/` の画像は長辺640pxに縮小し、JPEGに変換しています。',
          'Each photo keeps its original license. Images in `img/` were resized to 640px and converted to JPEG.', '']

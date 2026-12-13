@@ -2,6 +2,9 @@
  * オフラインの準備をオンにした端末は、ここに書いたファイルを全部保存する */
 self.EG_OFFLINE_FILES = [
 "./",
+"games/calendar/game.js",
+"games/calendar/index.html",
+"games/calendar/style.css",
 "games/counting/game.js",
 "games/counting/index.html",
 "games/gohan-monster/game.js",
@@ -10,6 +13,12 @@ self.EG_OFFLINE_FILES = [
 "games/gohan-monster/style.css",
 "games/hiragana-fishing/fonts/KleeOne-Regular-kana.woff2",
 "games/hiragana-fishing/fonts/KleeOne-SemiBold-kana.woff2",
+"games/hiragana-fishing/illust/daiouika.svg",
+"games/hiragana-fishing/illust/gomafuazarashi.svg",
+"games/hiragana-fishing/illust/hoojirozame.svg",
+"games/hiragana-fishing/illust/jinbeezame.svg",
+"games/hiragana-fishing/illust/kakurekumanomi.svg",
+"games/hiragana-fishing/illust/pengin.svg",
 "games/hiragana-fishing/img/aji.jpg",
 "games/hiragana-fishing/img/aozame.jpg",
 "games/hiragana-fishing/img/chinanago.jpg",
@@ -97,4 +106,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 6529176;
+self.EG_OFFLINE_BYTES = 6651174;

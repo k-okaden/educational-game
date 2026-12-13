@@ -229,6 +229,13 @@ a { color: var(--shark); }
 .dt-photo { width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: #dfeef2; display: grid; place-items: center; }
 .dt-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dt-photo .emo { font-size: 110px; }
+/* イラスト（#55）：まわりを きらずに ぜんぶ見せる。しゃしんは「📷 ほんもの」で きりかえ */
+.dt-photo.art, .zk .ph:has(.illust), .catch-photo:has(.illust) { background: radial-gradient(circle at 50% 45%, #f2fbff, #cfe8f1); }
+.dt-photo img.illust, .zk .ph img.illust, #catchPhoto img.illust { object-fit: contain; padding: 4%; box-sizing: border-box; }
+.dt-real { margin-top: 8px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 14px; background: #e7f0f3; padding: 6px 14px 6px 6px; min-height: 64px; font-size: 18px; font-weight: 900; color: var(--sea-deep); }
+.dt-real img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; display: block; }
+.dt-real img.illust { object-fit: contain; background: #f2fbff; padding: 2px; }
+#chartTabs button { font-size: 22px; padding: 10px 22px; min-height: 60px; }
 .dt-credit { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .dt-name { font-family: var(--font-char); font-weight: 600; font-size: 44px; line-height: 1.15; margin: 0; }
 .dt-name b { font-size: 1.25em; }
@@ -433,6 +440,7 @@ input { -webkit-user-select: text; user-select: text; font-family: inherit; }
       <div class="panel-head">
         <h2>もじ ひょう</h2>
         <span class="count" id="chartCount"></span>
+        <div class="chips" id="chartTabs" role="group" aria-label="ページ"><button data-p="0">あ〜ん</button><button data-p="1">が〜ぽ</button></div>
       </div>
       <div class="chart-help">もじを タッチすると れんしゅう できるよ。ひだりの ボタンで うみに でてくる もじを えらべるよ。★は なぞる・みてかく・きいてかく で かけた しるし。</div>
       <div class="chart-area" id="chartArea"><div class="chart" id="chartGrid"></div></div>
@@ -466,12 +474,15 @@ const ROWS = [
   ['あ','い','う','え','お'], ['か','き','く','け','こ'], ['さ','し','す','せ','そ'], ['た','ち','つ','て','と'],
   ['な','に','ぬ','ね','の'], ['は','ひ','ふ','へ','ほ'], ['ま','み','む','め','も'], ['や',null,'ゆ',null,'よ'],
   ['ら','り','る','れ','ろ'], ['わ',null,null,null,'を'], ['ん',null,null,null,null],
+  // 濁音・半濁音（educational-game #54）。もじひょうでは「が〜ぽ」のページ
+  ['が','ぎ','ぐ','げ','ご'], ['ざ','じ','ず','ぜ','ぞ'], ['だ','ぢ','づ','で','ど'], ['ば','び','ぶ','べ','ぼ'], ['ぱ','ぴ','ぷ','ぺ','ぽ'],
 ];
+const DAKU_FROM = 11, ZA_ROW = 12;
 const ALL = ROWS.flat().filter(Boolean);
 const BY_LETTER = {};
 for (const c of CREATURES) (BY_LETTER[c.ch] ||= []).push(c);
 const BY_ID = Object.fromEntries(CREATURES.map(c => [c.id, c]));
-const GROUPS = { same: 'さめ', sakana: 'さかな', ika: 'いか・たこ', kani: 'かに・えび・やどかり', kujira: 'くじら・しゃち', kemono: 'うみの けもの', kame: 'かめ', kurage: 'くらげ' };
+const GROUPS = { same: 'さめ', sakana: 'さかな', ika: 'いか・たこ', kani: 'かに・えび・やどかり', kujira: 'くじら・しゃち', kemono: 'うみの けもの', kame: 'かめ', kurage: 'くらげ', tori: 'うみの とり' };
 const KID_CM = 110;
 const SPOKEN = { 'を': 'くっつきの を' };
 const spoken = ch => SPOKEN[ch] || ch;
@@ -489,6 +500,7 @@ function freshState(s) {
     progress: s.progress || {},
     mode: ['trace', 'look', 'listen'].includes(s.mode) ? s.mode : 'trace',
     rows: Array.isArray(s.rows) && s.rows.length ? s.rows.slice() : [0, 1, 2],
+    daku: !!s.daku,
   };
 }
 /** 端末ごとの記録をまぜる：つった数は多い方、★はどれかで取れていれば★、モード・行は あたらしい方 */
@@ -506,6 +518,8 @@ function mergeStates(entries) {
   return out;
 }
 const state = freshState(mergeStates(EG.save.all(GAME_ID)));
+// 濁音を足したとき（#54）：じんべえざめ に会えるよう「ざ」の ぎょうを 1かいだけ うみに だす
+if (!state.daku) { if (!state.rows.includes(ZA_ROW)) state.rows.push(ZA_ROW); state.daku = true; save(); }
 const player = { id: kid.id, name: kid.name };
 function save() { EG.save.set(GAME_ID, JSON.parse(JSON.stringify(state))); }
 // ほかの端末の記録が届いたら まぜる
@@ -1280,7 +1294,9 @@ async function success() {
 /* ================= catch ================= */
 const catchOv = $('#catch');
 let catchFish = null;
-function photoHTML(c, cls = 'emo') {
+/** えは イラスト（オリジナル、#55）が メイン。なければ しゃしん、それもなければ えもじ */
+function photoHTML(c, cls = 'emo', real = false) {
+  if (c.illust && !real) return `<img class="illust" src="${c.illust}" alt="${c.name}の え" loading="lazy">`;
   return c.img ? `<img src="${c.img}" alt="${c.name}の しゃしん" loading="lazy">` : `<span class="${cls}"${c.filter ? ` style="filter:${c.filter}"` : ''}>${c.emoji}</span>`;
 }
 function nameHTML(c) { return `<b>${c.name[0]}</b>${c.name.slice(1)}`; }
@@ -1375,7 +1391,8 @@ function showDetail(id) {
       <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center"><button class="pill alt" id="dtBack">← もどる</button><button class="pill alt" id="dtSay" data-say="all">🔊 ぜんぶ よむ</button><span class="dt-hint">さわった ところを よむよ</span></div>
       <div class="detail">
         <div>
-          <div class="dt-photo" data-say="name">${photoHTML(c)}</div>
+          <div class="dt-photo${c.illust ? ' art' : ''}" data-say="name">${photoHTML(c)}</div>
+          ${c.illust && c.img ? `<button class="dt-real" id="dtReal"><img src="${c.img}" alt=""><span>📷 ほんもの</span></button>` : ''}
           ${cr ? `<div class="dt-credit">しゃしん: ${escapeHTML(cr.artist)} / ${escapeHTML(cr.license)} / <a href="${cr.source}" target="_blank" rel="noopener">Wikimedia Commons</a></div>` : ''}
         </div>
         <div>
@@ -1396,6 +1413,13 @@ function showDetail(id) {
           </div>
         </div>
       </div>`;
+    const real = box.querySelector('#dtReal');
+    if (real) real.addEventListener('click', () => {
+      sfx.tap();
+      const on = real.classList.toggle('on'), ph = box.querySelector('.dt-photo');
+      ph.innerHTML = photoHTML(c, 'emo', on); ph.classList.toggle('art', !on);
+      real.innerHTML = on ? `<img class="illust" src="${c.illust}" alt=""><span>🎨 イラスト</span>` : `<img src="${c.img}" alt=""><span>📷 ほんもの</span>`;
+    });
     const parts = detailSpeech(c, n);
     box.querySelectorAll('[data-say]').forEach(el => el.addEventListener('click', () => {
       const k = el.dataset.say;
@@ -1497,12 +1521,14 @@ $('#crNext').addEventListener('click', () => { crPageIdx++; showCreditsPage(); }
 $('#closeCredits').addEventListener('click', () => hideOverlay($('#credits')));
 
 /* ================= letter chart ================= */
-let rowsChanged = false;
+let rowsChanged = false, chartPage = 0;
 EG.fit($('#chartArea'), { fill: true });
 function renderChart() {
   const done = ALL.filter(ch => stars(ch) > 0).length;
   $('#chartCount').textContent = `${done} / ${ALL.length} もじ`;
+  document.querySelectorAll('#chartTabs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === chartPage)));
   $('#chartGrid').innerHTML = ROWS.map((row, ri) => {
+    if ((ri >= DAKU_FROM) !== (chartPage === 1)) return '';
     const fishable = row.some(ch => ch && BY_LETTER[ch]);
     const on = state.rows.includes(ri);
     return `<div class="chart-row">
@@ -1512,6 +1538,7 @@ function renderChart() {
     </div>`;
   }).join('');
 }
+$('#chartTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; audio(); sfx.tap(); chartPage = +b.dataset.p; renderChart(); });
 $('#chartGrid').addEventListener('click', e => {
   const t = e.target.closest('.row-toggle, .cell[data-ch]'); if (!t) return;
   audio(); sfx.tap();
