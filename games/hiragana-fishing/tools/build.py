@@ -52,7 +52,9 @@ lines = ['# クレジット / Credits', '',
          '## イラスト / Illustrations', '',
          '`illust/*.svg` は あそびのひろば のオリジナルのイラストです。プログラムと同じ MIT ライセンスです。',
          'The SVG illustrations in `illust/` are original artwork made for this project (MIT, same as the code).', '',
-         '## 写真 / Photos (Wikimedia Commons)', '',
+         '## 写真 / Photos (Wikimedia Commons・Pixabay)', '',
+         'Pixabay の写真は [Pixabay License](https://pixabay.com/service/license-summary/)（無料・作者表示は不要）です。確認できるように投稿者とページを残しています。',
+         'Photos from Pixabay are used under the Pixabay License (attribution not required); the uploader and page are listed for reference.', '',
          '各写真は元のライセンスのまま利用しています。`img/` の画像は長辺640pxに縮小し、JPEGに変換しています。',
          'Each photo keeps its original license. Images in `img/` were resized to 640px and converted to JPEG.', '']
 for c in creatures:

@@ -1396,7 +1396,7 @@ function showDetail(id) {
         <div>
           <div class="dt-photo${c.illust && !c.img ? ' art' : ''}" data-say="name">${photoHTML(c)}</div>
           ${c.illust && c.img ? `<button class="dt-real" id="dtReal"><img class="illust" src="${c.illust}" alt=""><span>🎨 イラスト</span></button>` : ''}
-          ${cr ? `<div class="dt-credit">しゃしん: ${escapeHTML(cr.artist)} / ${escapeHTML(cr.license)} / <a href="${cr.source}" target="_blank" rel="noopener">Wikimedia Commons</a></div>` : ''}
+          ${cr ? `<div class="dt-credit">しゃしん: ${escapeHTML(cr.artist)} / ${escapeHTML(cr.license)} / <a href="${cr.source}" target="_blank" rel="noopener">${cr.source.includes('pixabay.com') ? 'Pixabay' : 'Wikimedia Commons'}</a></div>` : ''}
         </div>
         <div>
           <span class="dt-group ${c.group}">${GROUPS[c.group]}</span>
