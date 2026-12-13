@@ -19,12 +19,12 @@ os.makedirs(P('img'), exist_ok=True)
 for c in creatures:
     if os.path.exists(P('illust', c['id'] + '.svg')): c['illust'] = 'illust/' + c['id'] + '.svg'
     else: c.pop('illust', None)
-out_credits = {}
-for c in creatures:
-    cr = credits.get(c['id'])
-    dst = P('img', c['id'] + '.jpg')
-    if not cr or c['id'] in skip or not (os.path.exists(dst) or os.path.exists(P(cr.get('raw', '')))):
-        c.pop('img', None); continue
+# 写真は Wikimedia（data/credits.json → img/<id>.jpg）と Pixabay（data/credits_px.json → img/<id>-px.jpg）の2まいまで（#62）。
+# ふだんは Wikimedia が メイン。data/photo_main.json の px に ある生き物は Pixabay が メイン。
+credits_px = json.load(open(P('data/credits_px.json'))) if os.path.exists(P('data/credits_px.json')) else {}
+main_px = set(json.load(open(P('data/photo_main.json')))['px']) if os.path.exists(P('data/photo_main.json')) else set()
+
+def shrink(cr, dst):
     if os.path.exists(P(cr.get('raw', ''))) and (not os.path.exists(dst) or os.path.getmtime(dst) < os.path.getmtime(P(cr['raw']))):
         if shutil.which('sips'):
             subprocess.run(['sips', '-Z', '640', '-s', 'format', 'jpeg', '-s', 'formatOptions', '72', P(cr['raw']), '--out', dst],
@@ -32,8 +32,22 @@ for c in creatures:
         else:  # macOS 以外：Pillow で同じように縮める（長辺640px・JPEG 品質72）
             from PIL import Image
             im = Image.open(P(cr['raw'])).convert('RGB'); im.thumbnail((640, 640)); im.save(dst, 'JPEG', quality=72)
-    c['img'] = 'img/' + c['id'] + '.jpg'
-    out_credits[c['id']] = {k: cr[k] for k in ('artist', 'license', 'licenseUrl', 'source', 'file')}
+    return os.path.exists(dst)
+
+out_credits = {}
+for c in creatures:
+    c.pop('img', None); c.pop('photos', None)
+    got = []
+    for site, table, name in (('wm', credits, c['id']), ('px', credits_px, c['id'] + '-px')):
+        cr = table.get(c['id'])
+        if not cr or c['id'] in skip: continue
+        dst = P('img', name + '.jpg')
+        if not shrink(cr, dst): continue
+        got.append(dict({k: cr[k] for k in ('artist', 'license', 'licenseUrl', 'source', 'file')}, img='img/' + name + '.jpg', site=site))
+    if not got: continue
+    if c['id'] in main_px: got.sort(key=lambda g: g['site'] != 'px')
+    c['img'] = got[0]['img']
+    out_credits[c['id']] = got
 
 data = {'creatures': creatures, 'strokes': strokes, 'credits': out_credits}
 js = '/* tools/build.py が data/*.json から作るファイル。手で編集しない */\nwindow.HIRA_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';\n'
@@ -58,11 +72,10 @@ lines = ['# クレジット / Credits', '',
          '各写真は元のライセンスのまま利用しています。`img/` の画像は長辺640pxに縮小し、JPEGに変換しています。',
          'Each photo keeps its original license. Images in `img/` were resized to 640px and converted to JPEG.', '']
 for c in creatures:
-    cr = out_credits.get(c['id'])
-    if not cr: continue
-    lic = f"[{cr['license']}]({cr['licenseUrl']})" if cr.get('licenseUrl') else cr['license']
-    lines.append(f"- **{c['name']}** (`img/{c['id']}.jpg`) — {cr['artist']} — {lic} — [{cr['file']}]({cr['source']})")
+    for cr in out_credits.get(c['id'], []):
+        lic = f"[{cr['license']}]({cr['licenseUrl']})" if cr.get('licenseUrl') else cr['license']
+        lines.append(f"- **{c['name']}** (`{cr['img']}`) — {cr['artist']} — {lic} — [{cr['file']}]({cr['source']})")
 open(P('CREDITS.md'), 'w').write('\n'.join(lines) + '\n')
 
 missing = [c['id'] for c in creatures if 'img' not in c]
-print('data.js', len(js.encode()) // 1024, 'KB; images', len(out_credits), '; missing', missing)
+print('data.js', len(js.encode()) // 1024, 'KB; creatures with photos', len(out_credits), '; photos', sum(len(v) for v in out_credits.values()), '; missing', missing)

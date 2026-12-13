@@ -61,3 +61,9 @@ python3 -m http.server 8765        # リポジトリのいちばん上で → ht
 ## ライセンス
 - プログラム: MIT(`LICENSE`)。書き順データ: KanjiVG、CC BY-SA 3.0。写真: それぞれ元のライセンス(`CREDITS.md`)。
 - 写真を追加・差し替えたら、作者名とライセンスを確認し、`tools/build.py` で `CREDITS.md` を更新する。
+
+## 写真は2まい（#62）
+- Wikimedia（`data/credits.json` → `img/<id>.jpg`）と Pixabay（`data/credits_px.json` → `img/<id>-px.jpg`）を1まいずつ持てる。元の写真は `vendor-raw/images/`・`vendor-raw/px/`（git に入れない）。
+- ふだんは Wikimedia がメイン。分かりにくいときは `data/photo_main.json` の `px` に入れて Pixabay をメインにする。
+- ずかんでは メインを大きく、のこり（しゃしん2・イラスト）を下に ならべて おすと いれかわる。作者は小さく うすく。
+- Pixabay は AI で作った画像や べつの種類が まざるので、かならず目で見て えらぶ。APIキーは リポジトリに書かない（環境変数 `PIXABAY_API_KEY`）。

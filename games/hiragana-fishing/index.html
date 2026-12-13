@@ -236,7 +236,10 @@ a { color: var(--shark); }
 .dt-real img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; display: block; }
 .dt-real img.illust { object-fit: contain; background: #f2fbff; padding: 2px; }
 #chartTabs button { font-size: 22px; padding: 10px 22px; min-height: 60px; }
-.dt-credit { font-size: 11px; color: var(--muted); margin-top: 6px; line-height: 1.4; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
+.dt-alts { display: flex; flex-wrap: wrap; gap: 8px; }
+.dt-alts:empty { display: none; }
+.dt-alts .dt-real { margin-top: 8px; }
+.dt-credit { font-size: 10px; color: var(--muted); opacity: .6; margin-top: 6px; line-height: 1.4; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .dt-name { font-family: var(--font-char); font-weight: 600; font-size: 44px; line-height: 1.15; margin: 0; }
 .dt-name b { font-size: 1.25em; }
 .dt-group { display: inline-block; font-size: 14px; font-weight: 900; color: #fff; background: var(--sea-top); border-radius: 999px; padding: 3px 12px; margin-bottom: 8px; }
@@ -1388,15 +1391,15 @@ function showDetail(id) {
       <p style="font-size:18px;font-weight:700">うみで「<b style="font-family:var(--font-char);font-size:34px;color:var(--guide)">${c.ch}</b>」を かいて つってみよう</p>
       <button class="pill alt" id="dtBack">もどる</button></div>`;
   } else {
-    const cr = CREDITS[c.id];
+    const cr = CREDITS[c.id] || [];
     const max = Math.max(KID_CM, c.size);
     box.innerHTML = `
       <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center"><button class="pill alt" id="dtBack">← もどる</button><button class="pill alt" id="dtSay" data-say="all">🔊 ぜんぶ よむ</button><span class="dt-hint">さわった ところを よむよ</span></div>
       <div class="detail">
         <div>
           <div class="dt-photo${c.illust && !c.img ? ' art' : ''}" data-say="name">${photoHTML(c)}</div>
-          ${c.illust && c.img ? `<button class="dt-real" id="dtReal"><img class="illust" src="${c.illust}" alt=""><span>🎨 イラスト</span></button>` : ''}
-          ${cr ? `<div class="dt-credit">しゃしん: ${escapeHTML(cr.artist)} / ${escapeHTML(cr.license)} / <a href="${cr.source}" target="_blank" rel="noopener">${cr.source.includes('pixabay.com') ? 'Pixabay' : 'Wikimedia Commons'}</a></div>` : ''}
+          <div class="dt-alts" id="dtAlts"></div>
+          ${cr.length ? `<div class="dt-credit">${cr.map((x, i) => `しゃしん${cr.length > 1 ? i + 1 : ''}: ${escapeHTML(x.artist)} / ${escapeHTML(x.license)} / <a href="${x.source}" target="_blank" rel="noopener">${x.site === 'px' ? 'Pixabay' : 'Wikimedia Commons'}</a>`).join('<br>')}</div>` : ''}
         </div>
         <div>
           <span class="dt-group ${c.group}">${GROUPS[c.group]}</span>
@@ -1416,13 +1419,20 @@ function showDetail(id) {
           </div>
         </div>
       </div>`;
-    const real = box.querySelector('#dtReal');
-    if (real) real.addEventListener('click', () => {
-      sfx.tap();
-      const on = real.classList.toggle('on'), ph = box.querySelector('.dt-photo');
-      ph.innerHTML = photoHTML(c, 'emo', on); ph.classList.toggle('art', on);
-      real.innerHTML = on ? `<img src="${c.img}" alt=""><span>📷 しゃしん</span>` : `<img class="illust" src="${c.illust}" alt=""><span>🎨 イラスト</span>`;
-    });
+    // しゃしん（Wikimedia・Pixabay の2まいまで）と イラストを きりかえる（#62）。おおきく 出ていない ものを 下に ならべる
+    const views = cr.map((x, i) => ({ src: x.img, label: cr.length > 1 ? `📷 しゃしん${i + 1}` : '📷 しゃしん' }));
+    if (c.illust && cr.length) views.push({ src: c.illust, art: true, label: '🎨 イラスト' });
+    let shown = 0;
+    const drawAlts = () => {
+      const alts = box.querySelector('#dtAlts');
+      alts.innerHTML = views.map((v, i) => i === shown ? '' : `<button class="dt-real" data-v="${i}"><img${v.art ? ' class="illust"' : ''} src="${v.src}" alt=""><span>${v.label}</span></button>`).join('');
+      alts.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+        sfx.tap(); shown = +b.dataset.v; const v = views[shown], ph = box.querySelector('.dt-photo');
+        ph.innerHTML = `<img${v.art ? ' class="illust"' : ''} src="${v.src}" alt="${c.name}の ${v.art ? 'え' : 'しゃしん'}">`; ph.classList.toggle('art', !!v.art);
+        drawAlts();
+      }));
+    };
+    if (views.length > 1) drawAlts();
     const parts = detailSpeech(c, n);
     box.querySelectorAll('[data-say]').forEach(el => el.addEventListener('click', () => {
       const k = el.dataset.say;
@@ -1480,10 +1490,8 @@ $('#zukanBtn').addEventListener('click', () => { if (busy) return; audio(); sfx.
 $('#closeZukan').addEventListener('click', () => { stopPart(); hideOverlay($('#zukan')); busy = false; });
 
 $('#creditsBtn').addEventListener('click', () => {
-  const rows = CREATURES.filter(c => CREDITS[c.id]).map(c => {
-    const cr = CREDITS[c.id];
-    return `<div class="cr-item">${c.name}: ${escapeHTML(cr.artist)} — ${escapeHTML(cr.license)}${cr.licenseUrl ? ` (<a href="${cr.licenseUrl}" target="_blank" rel="noopener">ライセンス</a>)` : ''} — <a href="${cr.source}" target="_blank" rel="noopener">${escapeHTML(cr.file)}</a></div>`;
-  }).join('');
+  const rows = CREATURES.filter(c => CREDITS[c.id]).flatMap(c => CREDITS[c.id].map(cr =>
+    `<div class="cr-item">${c.name}: ${escapeHTML(cr.artist)} — ${escapeHTML(cr.license)}${cr.licenseUrl ? ` (<a href="${cr.licenseUrl}" target="_blank" rel="noopener">ライセンス</a>)` : ''} — <a href="${cr.source}" target="_blank" rel="noopener">${escapeHTML(cr.file)}</a></div>`)).join('');
   $('#creditsBody').innerHTML = `
     <h3>かきじゅん データ</h3>
     <p>KanjiVG — Copyright (C) Ulrich Apel. <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a>. <a href="https://kanjivg.tagaini.net" target="_blank" rel="noopener">kanjivg.tagaini.net</a></p>

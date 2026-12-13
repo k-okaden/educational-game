@@ -1,13 +1,13 @@
 {
  "aderiipengin": {
-  "file": "Pixabay #5669245",
+  "file": "File:Adelie_Penguins_on_iceberg.jpg",
   "raw": "vendor-raw/images/aderiipengin.jpg",
   "mime": "image/jpeg",
-  "artist": "ecalmelet",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/penguin-antarctica-bird-5669245/",
-  "page": "pixabay"
+  "artist": "Jason Auch",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Adelie_Penguins_on_iceberg.jpg",
+  "page": "commons"
  },
  "aji": {
   "file": "File:MaAji.jpg",
@@ -29,16 +29,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:Shortfin_mako_(Isurus_oxyrinchus).jpg",
   "page": "Shortfin mako shark"
  },
- "bashoukajiki": {
-  "file": "Pixabay #10229819",
-  "raw": "vendor-raw/images/bashoukajiki.jpg",
-  "mime": "image/jpeg",
-  "artist": "GabruPawPixels",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/sailfish-ocean-underwater-bait-ball-10229819/",
-  "page": "pixabay"
- },
  "bera": {
   "file": "File:キュウセン（スズキ目ベラ亜目ベラ科キュウセン属）6233622.JPG",
   "raw": "vendor-raw/images/bera.jpg",
@@ -48,16 +38,6 @@
   "licenseUrl": "",
   "source": "https://commons.wikimedia.org/wiki/File:キュウセン（スズキ目ベラ亜目ベラ科キュウセン属）6233622.JPG",
   "page": "commons"
- },
- "binnaga": {
-  "file": "Pixabay #69319",
-  "raw": "vendor-raw/images/binnaga.jpg",
-  "mime": "image/jpeg",
-  "artist": "WikiImages",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/thunnus-tuna-fish-bigeye-tuna-69319/",
-  "page": "pixabay"
  },
  "bora": {
   "file": "File:Mújol_(Mugil_cephalus),_Parque_natural_de_la_Arrábida,_Portugal,_2021-09-09,_DD_25.jpg",
@@ -79,16 +59,6 @@
   "source": "https://commons.wikimedia.org/wiki/File:R%C3%B6r%C3%A5lar.jpg",
   "page": "Spotted garden eel"
  },
- "denkiunagi": {
-  "file": "Pixabay #228748",
-  "raw": "vendor-raw/images/denkiunagi.jpg",
-  "mime": "image/jpeg",
-  "artist": "k10legs",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/eel-fish-underwater-aquarium-228748/",
-  "page": "pixabay"
- },
  "dojou": {
   "file": "File:Loaches_for_sale_in_supermarkets.jpg",
   "raw": "vendor-raw/images/dojou.jpg",
@@ -100,74 +70,34 @@
   "page": "commons"
  },
  "ebi": {
-  "file": "Pixabay #1707742",
+  "file": "File:Panulirus_japonicus3.jpg",
   "raw": "vendor-raw/images/ebi.jpg",
   "mime": "image/jpeg",
-  "artist": "axistravel",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/diving-ocean-coral-sea-water-1707742/",
-  "page": "pixabay"
+  "artist": "Togabi",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Panulirus_japonicus3.jpg",
+  "page": "Japanese spiny lobster"
  },
  "ei": {
-  "file": "Pixabay #10055982",
+  "file": "File:Japan_stingrays.jpg",
   "raw": "vendor-raw/images/ei.jpg",
   "mime": "image/jpeg",
-  "artist": "Franziska_Stier",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/smelled-fishes-nature-water-sea-10055982/",
-  "page": "pixabay"
+  "artist": "Ishikawa Ken from Kamakura, Japan",
+  "license": "CC BY-SA 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Japan_stingrays.jpg",
+  "page": "Red stingray"
  },
  "fugu": {
-  "file": "Pixabay #8463764",
+  "file": "File:Fugu_in_Tank.jpg",
   "raw": "vendor-raw/images/fugu.jpg",
   "mime": "image/jpeg",
-  "artist": "25180929",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/giant-freshwater-puffer-fish-8463764/",
-  "page": "pixabay"
- },
- "funborutopengin": {
-  "file": "Pixabay #9504250",
-  "raw": "vendor-raw/images/funborutopengin.jpg",
-  "mime": "image/jpeg",
-  "artist": "Frank_Michler_Network",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/penguin-animal-wildlife-fauna-9504250/",
-  "page": "pixabay"
- },
- "ginzake": {
-  "file": "Pixabay #1150977",
-  "raw": "vendor-raw/images/ginzake.jpg",
-  "mime": "image/jpeg",
-  "artist": "davysontheroad",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/salmon-coho-fish-wild-fresh-1150977/",
-  "page": "pixabay"
- },
- "gomafuazarashi": {
-  "file": "Pixabay #3281160",
-  "raw": "vendor-raw/images/gomafuazarashi.jpg",
-  "mime": "image/jpeg",
-  "artist": "A_Different_Perspective",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/grey-seal-sand-beach-nature-animal-3281160/",
-  "page": "pixabay"
- },
- "guppy": {
-  "file": "Pixabay #4351814",
-  "raw": "vendor-raw/images/guppy.jpg",
-  "mime": "image/jpeg",
-  "artist": "HeungSoon",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/goofy-tropical-fish-fish-water-life-4351814/",
-  "page": "pixabay"
+  "artist": "Chris 73",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Fugu_in_Tank.jpg",
+  "page": "Takifugu rubripes"
  },
  "harisenbon": {
   "file": "File:Diodon_holocanthus_430513883.jpg",
@@ -190,14 +120,14 @@
   "page": "American paddlefish"
  },
  "hirame": {
-  "file": "Pixabay #1346327",
+  "file": "File:Paralichthys-olivaceus-Federal-Way-3583.jpg",
   "raw": "vendor-raw/images/hirame.jpg",
   "mime": "image/jpeg",
-  "artist": "1447441",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/fish-water-animal-sea-nature-lake-1346327/",
-  "page": "pixabay"
+  "artist": "User:Vmenkov",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "http://creativecommons.org/licenses/by-sa/3.0/",
+  "source": "https://commons.wikimedia.org/wiki/File:Paralichthys-olivaceus-Federal-Way-3583.jpg",
+  "page": "Olive flounder"
  },
  "hoojirozame": {
   "file": "File:White_shark.jpg",
@@ -239,25 +169,15 @@
   "source": "https://commons.wikimedia.org/wiki/File:Tiger_shark.jpg",
   "page": "Tiger shark"
  },
- "iwatobipengin": {
-  "file": "Pixabay #2555024",
-  "raw": "vendor-raw/images/iwatobipengin.jpg",
-  "mime": "image/jpeg",
-  "artist": "edgarwinkler",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/penguin-animal-bird-wildlife-zoo-2555024/",
-  "page": "pixabay"
- },
  "jinbeezame": {
-  "file": "Pixabay #281498",
+  "file": "File:Whale_Shark_AdF.jpg",
   "raw": "vendor-raw/images/jinbeezame.jpg",
   "mime": "image/jpeg",
-  "artist": "JimmyDominico",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/whale-shark-shark-aquarium-water-281498/",
-  "page": "pixabay"
+  "artist": "Arturo de Frias Marques",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Whale_Shark_AdF.jpg",
+  "page": "commons"
  },
  "kakurekumanomi": {
   "file": "File:Clown_fish_in_the_Andaman_Coral_Reef.jpg",
@@ -310,14 +230,14 @@
   "page": "Goldfish"
  },
  "kobanzame": {
-  "file": "Pixabay #9472531",
+  "file": "File:Remora_Belize_Reef.jpg",
   "raw": "vendor-raw/images/kobanzame.jpg",
   "mime": "image/jpeg",
-  "artist": "Jackdrafahl",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/fish-fiji-naia-underwater-diving-9472531/",
-  "page": "pixabay"
+  "artist": "Tibor Marcinek",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "source": "https://commons.wikimedia.org/wiki/File:Remora_Belize_Reef.jpg",
+  "page": "Live sharksucker"
  },
  "koi": {
   "file": "File:Ojiya_Nishikigoi_no_Sato_ac_(3).jpg",
@@ -338,16 +258,6 @@
   "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Nurse_Shark_(Ginglymostoma_cirratum)_379827271_(centered).jpg",
   "page": "Nurse shark"
- },
- "kouteipengin": {
-  "file": "Pixabay #429134",
-  "raw": "vendor-raw/images/kouteipengin.jpg",
-  "mime": "image/jpeg",
-  "artist": "MemoryCatcher",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/penguins-emperor-penguins-baby-429134/",
-  "page": "pixabay"
  },
  "kujira": {
   "file": "File:Humpback_whale_breaching_off_Cabo_San_Lucas.jpg",
@@ -450,24 +360,24 @@
   "page": "Clown triggerfish"
  },
  "mutsugorou": {
-  "file": "Pixabay #19124",
+  "file": "File:Bluespotted_mud_hopper.jpg",
   "raw": "vendor-raw/images/mutsugorou.jpg",
   "mime": "image/jpeg",
-  "artist": "PublicDomainPictures",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/animal-aquatic-creature-eyes-fish-19124/",
-  "page": "pixabay"
+  "artist": "최승호, 김병직, 권선만, 조현근, et al.",
+  "license": "KOGL Type 1",
+  "licenseUrl": "http://www.kogl.or.kr/info/licenseType1.do",
+  "source": "https://commons.wikimedia.org/wiki/File:Bluespotted_mud_hopper.jpg",
+  "page": "Boleophthalmus pectinirostris"
  },
  "namazu": {
-  "file": "Pixabay #86584",
+  "file": "File:Silurus.jpg",
   "raw": "vendor-raw/images/namazu.jpg",
   "mime": "image/jpeg",
-  "artist": "12019",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/channel-catfish-river-lake-water-86584/",
-  "page": "pixabay"
+  "artist": "rhosoi",
+  "license": "CC BY 2.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/2.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Silurus.jpg",
+  "page": "Amur catfish"
  },
  "nekozame": {
   "file": "File:Heterodontus_japonicus_port_of_nagoya.jpg",
@@ -490,14 +400,14 @@
   "page": "Salmon shark"
  },
  "nijimasu": {
-  "file": "Pixabay #1927122",
+  "file": "File:Close_up_of_rainbow_trout_fish_underwater_oncorhynchus_mykiss.jpg",
   "raw": "vendor-raw/images/nijimasu.jpg",
   "mime": "image/jpeg",
-  "artist": "acetpharma",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/fish-water-fisherman-flow-fishing-1927122/",
-  "page": "pixabay"
+  "artist": "Engbretson Eric, U.S. Fish and Wildlife Service",
+  "license": "Public domain",
+  "licenseUrl": "",
+  "source": "https://commons.wikimedia.org/wiki/File:Close_up_of_rainbow_trout_fish_underwater_oncorhynchus_mykiss.jpg",
+  "page": "Rainbow trout"
  },
  "nitari": {
   "file": "File:Pelagic_thresher_shark_(Alopias_pelagicus)_(cropped).jpg",
@@ -540,34 +450,24 @@
   "page": "Megamouth shark"
  },
  "ottosei": {
-  "file": "Pixabay #5887440",
+  "file": "File:2025-08-15_Saint_Paul_Island_Alaska_18.jpg",
   "raw": "vendor-raw/images/ottosei.jpg",
   "mime": "image/jpeg",
-  "artist": "Elsemargriet",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/ja/photos/%E5%AF%86%E9%96%89%E3%81%99%E3%82%8B-%E7%9F%B3-%E7%94%9F%E3%81%8D%E7%89%A9-%E6%B0%B4-5887440/",
-  "page": "pixabay"
+  "artist": "Carina Gsottbauer",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:2025-08-15_Saint_Paul_Island_Alaska_18.jpg",
+  "page": "Northern fur seal"
  },
  "pengin": {
-  "file": "Pixabay #10566573",
+  "file": "File:Brown_Bluff-2016-Tabarin_Peninsula–Gentoo_penguin_(Pygoscelis_papua)_03.jpg",
   "raw": "vendor-raw/images/pengin.jpg",
   "mime": "image/jpeg",
-  "artist": "museora",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/antarctica-bird-cold-nature-10566573/",
-  "page": "pixabay"
- },
- "piranha": {
-  "file": "Pixabay #5918098",
-  "raw": "vendor-raw/images/piranha.jpg",
-  "mime": "image/jpeg",
-  "artist": "Rethinktwice",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/piranha-predatory-fish-fish-5918098/",
-  "page": "pixabay"
+  "artist": "Godot13",
+  "license": "CC BY-SA 4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Brown_Bluff-2016-Tabarin_Peninsula–Gentoo_penguin_(Pygoscelis_papua)_03.jpg",
+  "page": "commons"
  },
  "rabuka": {
   "file": "File:Chlamydoselachus_anguineus1.jpg",
@@ -700,14 +600,14 @@
   "page": "Pomacentrus coelestis"
  },
  "suzuki": {
-  "file": "Pixabay #1540731",
+  "file": "File:Suzuki201302.jpg",
   "raw": "vendor-raw/images/suzuki.jpg",
   "mime": "image/jpeg",
-  "artist": "photo-graphe",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/fish-sea-traditional-fishing-meal-1540731/",
-  "page": "pixabay"
+  "artist": "Izuzuki",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Suzuki201302.jpg",
+  "page": "Japanese sea bass"
  },
  "takaashigani": {
   "file": "File:Macrocheira_kaempferi.jpg",
@@ -720,14 +620,14 @@
   "page": "Japanese spider crab"
  },
  "tako": {
-  "file": "Pixabay #3262715",
+  "file": "File:Octopus2.jpg",
   "raw": "vendor-raw/images/tako.jpg",
   "mime": "image/jpeg",
-  "artist": "edmondlafoto",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/nature-fauna-animal-tropical-3262715/",
-  "page": "pixabay"
+  "artist": "albert kok",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "source": "https://commons.wikimedia.org/wiki/File:Octopus2.jpg",
+  "page": "Common octopus"
  },
  "tenjikuzame": {
   "file": "File:Brownbanded_Bambooshark_(5729957195).jpg",
@@ -828,45 +728,5 @@
   "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0",
   "source": "https://commons.wikimedia.org/wiki/File:Yumekasago_Muroto_1.jpg",
   "page": "Helicolenus hilgendorfii"
- },
- "zarigani": {
-  "file": "Pixabay #4494372",
-  "raw": "vendor-raw/images/zarigani.jpg",
-  "mime": "image/jpeg",
-  "artist": "BARBARA808",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/freshwater-crayfish-shrimp-killer-4494372/",
-  "page": "pixabay"
- },
- "zeburautsubo": {
-  "file": "Pixabay #580328",
-  "raw": "vendor-raw/images/zeburautsubo.jpg",
-  "mime": "image/jpeg",
-  "artist": "garten-gg",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/eel-sea-animal-blue-deep-sea-580328/",
-  "page": "pixabay"
- },
- "zouazarashi": {
-  "file": "Pixabay #4864969",
-  "raw": "vendor-raw/images/zouazarashi.jpg",
-  "mime": "image/jpeg",
-  "artist": "Designtek",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/seals-beach-california-coast-seal-4864969/",
-  "page": "pixabay"
- },
- "zuwaigani": {
-  "file": "Pixabay #19745",
-  "raw": "vendor-raw/images/zuwaigani.jpg",
-  "mime": "image/jpeg",
-  "artist": "PublicDomainPictures",
-  "license": "Pixabay License",
-  "licenseUrl": "https://pixabay.com/service/license-summary/",
-  "source": "https://pixabay.com/photos/snow-crab-crab-food-seafood-cooked-19745/",
-  "page": "pixabay"
  }
 }
