@@ -90,6 +90,7 @@
   const stage = EG.fit(stageBox, { max: 3 });
   const BLOCK = 44; // ブロックの基本の大きさ（EG.fit で画面に合わせて拡大される）
   const SMALL = 24; // 10のぼう のとき
+  const MID = 32; // 20まで で 10のぼう を つかうとき（1こずつ かぞえる。#65）
 
   document.title = CONFIG.title;
   EG.mountHeader({
@@ -195,7 +196,7 @@
         showHint();
         tapCount.reset();
         word.textContent = "👆 ブロックを タッチして かぞえてみよう";
-        const els = [...stage.querySelectorAll(".eg-rod, .eg-block")].filter((el) => !el.classList.contains("gone") && el.style.visibility !== "hidden");
+        const els = [...stage.querySelectorAll(".eg-rod, .eg-block")].filter((el) => !el.classList.contains("gone") && el.style.visibility !== "hidden" && (el.classList.contains("eg-rod") || !el.closest(".eg-rod")));
         if (!els.length) { // ひきざんで ぜんぶ なくなるとき（こたえ 0）は かぞえる ブロックが ない
           word.textContent = "👀 のこりは いくつかな？ よく みてね";
           await EG.say("残りは いくつかな？ よく見てね。", "ja");
@@ -243,14 +244,35 @@
    * こたえの ボタンとは べつで、せいかい・まちがいには かんけいしない。おなじ ブロックは 1かいだけ
    */
   const tapCount = (() => {
-    let n = 0, on = true, seen = new WeakSet();
+    let n = 0, on = true, seen = new WeakSet(), inRod = new WeakMap();
+    const live = (b) => !b.classList.contains("gone") && b.style.visibility !== "hidden";
     stageBox.addEventListener("pointerdown", (e) => {
       if (!on || stageBox.classList.contains("eg-hidden")) return;
-      const rod = e.target.closest(".eg-rod");
+      let rod = e.target.closest(".eg-rod");
+      // 20まで の ぼう（data-step=1）は 中の ブロックを 1こずつ（下から じゅんに）。メーターが たまる（#65）
+      if (rod && rod.dataset.step === "1" && stage.contains(rod)) {
+        const b = [...rod.querySelectorAll(".eg-block")].find((x) => live(x) && !seen.has(x));
+        if (!b) return;
+        seen.add(b);
+        n += 1;
+        const k = (inRod.get(rod) || 0) + 1; inRod.set(rod, k);
+        b.classList.remove("tapped"); void b.offsetWidth; b.classList.add("tapped", "counted");
+        b.innerHTML = `<span class="num">${n}</span>`;
+        EG.rodMeter(rod, k);
+        EG.sfx.pop(Math.min(n, 20));
+        word.textContent = `${n}  ${EG.numberWord(n)}`;
+        EG.say(EG.numberWord(n), "en", { speed: 1.4 });
+        if (k === 10) {
+          word.textContent = `${n}  ${EG.numberWord(n)}　ぼうの なかは 10こ！`;
+          setTimeout(() => { EG.sfx.correct(); EG.say("棒の中は、10個！", "ja", { interrupt: false }).then(() => EG.say("ten!", "en", { interrupt: false })); }, 400);
+        }
+        return;
+      }
       const el = rod || e.target.closest(".eg-block");
       if (!el || !stage.contains(el) || seen.has(el) || el.classList.contains("gone") || el.style.visibility === "hidden") return;
       seen.add(el);
       n += rod ? 10 : 1;
+      if (rod) EG.rodMeter(rod, 10);
       el.classList.remove("tapped"); void el.offsetWidth; el.classList.add("tapped", "counted");
       if (rod) {
         const t = rod.querySelector(".rod-n") || rod.appendChild(Object.assign(document.createElement("span"), { className: "rod-n" }));
@@ -262,8 +284,9 @@
     });
     return {
       reset() {
-        n = 0; on = true; seen = new WeakSet();
+        n = 0; on = true; seen = new WeakSet(); inRod = new WeakMap();
         stage.querySelectorAll(".counted").forEach((el) => el.classList.remove("counted"));
+        stage.querySelectorAll(".eg-rod").forEach((r) => EG.rodMeter(r, 0));
         stage.querySelectorAll(".eg-block > .num, .eg-rod > .rod-n").forEach((t) => t.remove());
       },
       off() { on = false; },
@@ -293,6 +316,10 @@
       if (big) {
         EG.renderTens(ga, EG.tensOf(q.a, "a"), { size: SMALL });
         EG.renderTens(gb, EG.tensOf(q.b, "b"), { size: SMALL });
+      } else if (q.a >= 10 || q.b >= 10) {
+        // 20まで でも 10 を こえたら 10のぼう＋ばら。ぼうの 中も 1こずつ かぞえられる（#65）
+        for (const t of [EG.renderTens(ga, EG.tensOf(q.a, "a"), { size: MID, meter: true }), EG.renderTens(gb, EG.tensOf(q.b, "b"), { size: MID, meter: true, stagger: 60 })])
+          t.rods.forEach((r) => (r.dataset.step = "1"));
       } else {
         EG.renderBlocks(ga, [{ count: q.a, color: "a" }], { size: BLOCK });
         EG.renderBlocks(gb, [{ count: q.b, color: "b" }], { size: BLOCK, stagger: 60 });
@@ -335,7 +362,13 @@
       stage.appendChild(g);
       let timer, leaving = [], staying = [];
       if (q.a <= 20) {
-        const blocks = EG.renderBlocks(g, [{ count: q.a, color: "a" }], { size: BLOCK });
+        let blocks;
+        if (q.a >= 10) {
+          // 10 を こえたら 10のぼう＋ばら（#65）。ばつは うしろ（ばら → ぼうの うえ）から
+          const t = EG.renderTens(g, EG.tensOf(q.a, "a"), { size: MID, meter: true });
+          t.rods.forEach((r) => (r.dataset.step = "1"));
+          blocks = t.rods.flatMap((r) => [...r.querySelectorAll(".eg-block")]).concat(t.ones);
+        } else blocks = EG.renderBlocks(g, [{ count: q.a, color: "a" }], { size: BLOCK });
         leaving = blocks.slice(q.a - q.b);
         staying = blocks.slice(0, q.answer);
         return {

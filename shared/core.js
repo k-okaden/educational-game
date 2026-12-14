@@ -980,9 +980,13 @@
     rods: Array.from({ length: Math.floor(n / 10) }, () => Array(10).fill(color)),
     ones: Array(n % 10).fill(color),
   });
-  EG.renderTens = (el, { rods = [], ones = [] }, { size = 30, stagger = 40 } = {}) => {
+  /**
+   * meter: true で ぼうの よこに 10この メーター、下に「10」「と 3」の ふだ（#65）。
+   * ぼうの ブロックは 5こずつ 色の こさを かえる。メーターは EG.rodMeter(rod, k) で うごかす
+   */
+  EG.renderTens = (el, { rods = [], ones = [] }, { size = 30, stagger = 40, meter = false } = {}) => {
     const wrap = document.createElement("div");
-    wrap.className = "eg-tens";
+    wrap.className = "eg-tens" + (meter ? " with-meter" : "");
     wrap.style.setProperty("--size", size + "px");
     const mk = (color, i) => {
       const b = document.createElement("div");
@@ -991,19 +995,51 @@
       b.style.animationDelay = i * stagger + "ms";
       return b;
     };
+    const lab = (cls, text) => Object.assign(document.createElement("span"), { className: "eg-lab " + cls, textContent: text });
     const rodEls = rods.map((cols, r) => {
       const rod = document.createElement("div");
       rod.className = "eg-rod";
-      cols.forEach((c) => rod.appendChild(mk(c, r)));
-      wrap.appendChild(rod);
+      cols.forEach((c, i) => { const b = mk(c, r); if (meter && i >= 5) b.classList.add("dk"); rod.appendChild(b); });
+      if (!meter) { wrap.appendChild(rod); return rod; }
+      const set = document.createElement("div");
+      set.className = "eg-rodset";
+      const m = document.createElement("div");
+      m.className = "eg-meter";
+      for (let i = 0; i < 10; i++) m.appendChild(document.createElement("i"));
+      const num = lab("eg-mnum", "0");
+      const row = document.createElement("div"), labs = document.createElement("div");
+      row.className = "eg-rodrow"; labs.className = "eg-labs";
+      row.append(rod, m); labs.append(lab("ten", "10"), num);
+      set.append(row, labs);
+      rod._meter = { m, num };
+      wrap.appendChild(set);
       return rod;
     });
     const onesBox = document.createElement("div");
     onesBox.className = "eg-ones";
     const oneEls = ones.map((c, i) => { const b = mk(c, rods.length + i); onesBox.appendChild(b); return b; });
-    if (ones.length) wrap.appendChild(onesBox);
+    if (ones.length) {
+      if (meter) {
+        const set = document.createElement("div");
+        set.className = "eg-onesset";
+        const labs = document.createElement("div"); labs.className = "eg-labs";
+        labs.append(lab("", (rods.length ? "と " : "") + ones.length));
+        set.append(onesBox, labs);
+        wrap.appendChild(set);
+      } else wrap.appendChild(onesBox);
+    }
     el.appendChild(wrap);
     return { rods: rodEls, ones: oneEls, wrap };
+  };
+
+  /** ぼうの メーターを k こ（0〜10）に する。10 で いっぱい（光る） */
+  EG.rodMeter = (rod, k) => {
+    const mt = rod && rod._meter;
+    if (!mt) return;
+    [...mt.m.children].forEach((d, i) => d.classList.toggle("f", i < k));
+    mt.num.textContent = k;
+    const full = k >= 10;
+    mt.m.classList.toggle("full", full); mt.num.classList.toggle("full", full); rod.classList.toggle("full", full);
   };
 
   /** （旧）画面サイズとブロック数から ブロックの大きさを決める。いまは EG.fit を使う */
