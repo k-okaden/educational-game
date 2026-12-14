@@ -65,6 +65,9 @@ for fn in sorted(os.listdir(src)):
     paths = [e for e in root.iter() if e.tag.endswith('path') and re.search(r'-s\d+$', e.get('id', ''))]
     paths.sort(key=lambda e: int(e.get('id').rsplit('-s', 1)[1]))
     res[ch] = [sample(parse(p.get('d'))) for p in paths]
+# KanjiVG の 8 は 右の かたから ななめ下へ書きはじめる。日本の学校の書き方
+# （右上から 左へ まわって S をかき、下を まわって もどる）に合わせて 向きを ぎゃくにする（#64）
+if '8' in res: res['8'] = [st[::-1] for st in res['8']]
 with open(out, 'w') as f:
     json.dump(res, f, ensure_ascii=False, separators=(',', ':'))
 print(len(res), 'chars', os.path.getsize(out), 'bytes')
