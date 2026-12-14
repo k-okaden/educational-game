@@ -244,8 +244,20 @@
   function selectKid(pid) {
     EG.profiles.select(pid);
     setCat("");
-    if (EG.promise.needed(pid)) showPromise(pid, route);
-    else { EG.promise.touch(pid); route(); }
+    const next = (wait) => {
+      if (!stampNeeded(pid)) { route(); return; }
+      setTimeout(() => location.assign("games/calendar/index.html?login=1"), wait); // 「ありがとう！ 遊ぼう！」を さいごまで
+    };
+    if (EG.promise.needed(pid)) showPromise(pid, () => next(1800));
+    else { EG.promise.touch(pid); next(0); }
+  }
+  /** きょう まだ カレンダーの スタンプを おしていなければ、やくそく の あとに カレンダーを ひらく（#58） */
+  function stampNeeded(pid) {
+    const cal = window.EG_CATEGORIES.find((c) => c.id === "calendar");
+    if (!cal || !EG.listed(cal)) return false;
+    const t = new Date();
+    const key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`;
+    return !EG.save.all("calendar", pid).some((x) => (x.d?.stamps || []).includes(key));
   }
   let prState = null;
   function showPromise(pid, done) {

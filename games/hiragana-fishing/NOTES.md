@@ -65,5 +65,10 @@ python3 -m http.server 8765        # リポジトリのいちばん上で → ht
 ## 写真は2まい（#62）
 - Wikimedia（`data/credits.json` → `img/<id>.jpg`）と Pixabay（`data/credits_px.json` → `img/<id>-px.jpg`）を1まいずつ持てる。元の写真は `vendor-raw/images/`・`vendor-raw/px/`（git に入れない）。
 - ふだんは Wikimedia がメイン。分かりにくいときは `data/photo_main.json` の `px` に入れて Pixabay をメインにする。
-- ずかんでは メインを大きく、のこり（しゃしん2・イラスト）を下に ならべて おすと いれかわる。作者は小さく うすく。
+- ずかんの詳しい画面（#63）：横向き（幅900以上）で2まいあれば たてに2まい ならべる（イラストは 1まい目の 🎨 で切りかえ）。縦向きなどは スワイプ・やじるし・てんで 切りかえる（`photoBlockHTML` / `wirePhotos`）。作者は小さく うすく。
 - Pixabay は AI で作った画像や べつの種類が まざるので、かならず目で見て えらぶ。APIキーは リポジトリに書かない（環境変数 `PIXABAY_API_KEY`）。
+
+## すうじ（#61）
+- `ROWS` の 16・17行目が 0〜9（`NUM_FROM`）。もじひょうは「0〜9」のページ。書き順は KanjiVG（4・5・7 は2画、7 は「ワ」のような形）。
+- 海には すうじの札の さかな（`BY_LETTER` だけにある `num-N`。ずかんには のらない）。書くと N ひき あらわれて えいごで かぞえる（`showNumCatch`）。0 は あわだけ。
+- すうじを足したので 取りちがえテストは 3876件（0〜2件で前と同じ）。

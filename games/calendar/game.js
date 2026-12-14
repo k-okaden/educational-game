@@ -42,14 +42,16 @@
 
   // ---- セーブ（はんこ・なれ具合）。ほかの端末の分も まぜる ----
   function load() {
-    const out = { stamps: [], kka: 0, bingoWins: 0 };
+    const out = { stamps: [], emo: {}, kka: 0, bingoWins: 0 };
     for (const { d } of EG.save.all(GAME_ID)) {
       if (!d) continue;
       out.stamps = out.stamps.concat(d.stamps || []);
+      Object.assign(out.emo, d.emo || {});
       out.kka = Math.max(out.kka, d.kka || 0);
       out.bingoWins = Math.max(out.bingoWins, d.bingoWins || 0);
     }
     out.stamps = [...new Set(out.stamps)].sort().slice(-400);
+    for (const k of Object.keys(out.emo)) if (!out.stamps.includes(k)) delete out.emo[k];
     return out;
   }
   const save = (s) => EG.save.set(GAME_ID, s);
@@ -75,7 +77,7 @@
    * 今月のカレンダー
    * @param {{tags?:object, stamps?:Set<string>, onTap?:(d:number, cell:HTMLElement)=>void, today?:boolean}} o
    */
-  function buildCal(T, { tags = {}, stamps = new Set(), onTap, today = true, bingo = new Set() } = {}) {
+  function buildCal(T, { tags = {}, stamps = new Set(), emo = {}, onTap, today = true, bingo = new Set() } = {}) {
     const c = el(`<div class="pnl cal${onTap ? " tap" : ""}"><h2>${T.m + 1}がつ<small>${MONTH_EN[T.m]}</small></h2><div class="wk"></div><div class="days"></div></div>`);
     const wk = c.querySelector(".wk"), days = c.querySelector(".days");
     WD.forEach((w) => { const h = el(`<div>${w.kana}<small>${w.k}</small></div>`); h.style.setProperty("--wc", w.c); wk.appendChild(h); });
@@ -83,7 +85,7 @@
     for (let d = 1; d <= T.days; d++) {
       const w = wdOf(T, d);
       const cell = el(`<div class="d${w === 0 ? " sun" : w === 6 ? " sat" : ""}${today && d === T.d ? " today" : ""}" data-d="${d}">${d}</div>`);
-      if (stamps.has(keyOf(T, d))) cell.appendChild(el(`<span class="st">⭐</span>`));
+      if (stamps.has(keyOf(T, d))) cell.appendChild(el(`<span class="st">${emo[keyOf(T, d)] || "⭐"}</span>`));
       if (bingo.has(d)) cell.classList.add("bingo");
       if (tags[d]) { cell.dataset.tag = tags[d].text; cell.classList.add(tags[d].cls); }
       if (onTap) cell.addEventListener("click", () => onTap(d, cell));
@@ -136,6 +138,10 @@
     await ja(t.ja);
     await en(t.en);
   }
+  // スタンプ（#58）：すきな えもじを えらんで、カレンダーの きょうの ひにちを おす
+  const STAMPS = ["🐶", "🐱", "🐰", "🦁", "🐼", "🦖", "🚃", "🍓", "🍰", "🌈", "⭐", "🦈"];
+  const LOGIN = new URLSearchParams(location.search).has("login"); // こどもを えらんだ あとに きた（あそぶ → ゲームの いちらん）
+  let pick = null;
   function showToday(first) {
     show("today");
     setTitle("きょうは なんにち？");
@@ -144,10 +150,16 @@
     const done = stamps.has(T.key);
     const box = el(`<div class="dz"></div>`);
     const B = bingoOf(T, stamps);
+    let busy = false;
     const cal = buildCal(T, {
-      stamps, bingo: B.cells,
-      onTap: (d) => { EG.sfx.tap(); ja(`${dateSay(T.m, d)}、${WD[wdOf(T, d)].say}`); },
+      stamps, emo: S.emo, bingo: B.cells,
+      onTap: (d, cell) => {
+        if (d === T.d && !load().stamps.includes(T.key)) { stampToday(cell); return; }
+        EG.sfx.tap(); ja(`${dateSay(T.m, d)}、${WD[wdOf(T, d)].say}`);
+      },
     });
+    const todayCell = cal.querySelector(`.d[data-d="${T.d}"]`);
+    if (!done && todayCell) todayCell.classList.add("tapme");
     const side = el(`<div class="side">
       <div class="pnl card-today">
         <button class="say-btn eg-center" aria-label="もういちど きく">🔊</button>
@@ -159,33 +171,52 @@
         <div class="en">${w.en}, ${dateEn(T.m, T.d)}</div>
       </div>
       <div class="btns">
-        <button class="big-btn stamp" id="stampBtn"${done ? " disabled" : ""}>${done ? "⭐ おしたよ" : "⭐ はんこを おす"}</button>
+        <div class="pnl stamps"${done ? " hidden" : ""}>
+          <div class="st-hint" id="stHint">すきな スタンプを えらんでね</div>
+          <div class="st-grid">${STAMPS.map((x) => `<button class="eg-center" data-e="${x}" aria-label="${x}">${x}</button>`).join("")}</div>
+        </div>
         <button class="big-btn go" id="goBtn">▶ あそぶ</button>
       </div>
     </div>`);
+    const pal = side.querySelector(".stamps"), hint = side.querySelector("#stHint");
+    const choose = (x) => {
+      pick = x;
+      pal.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.e === x));
+      hint.textContent = "きょうの ひにちを おしてね 👉";
+    };
+    pal.querySelectorAll("button").forEach((b) => (b.onclick = () => { EG.sfx.pop(STAMPS.indexOf(b.dataset.e)); choose(b.dataset.e); }));
+    if (pick && !done) choose(pick);
     side.querySelector(".wdc").style.setProperty("--wc", w.c);
     side.querySelector(".say-btn").onclick = () => { EG.sfx.tap(); sayToday(); };
-    side.querySelector("#goBtn").onclick = () => { EG.sfx.tap(); showMenu(); };
-    side.querySelector("#stampBtn").onclick = (e) => {
-      const btn = e.currentTarget;
+    side.querySelector("#goBtn").onclick = () => {
+      EG.sfx.tap();
+      if (LOGIN) location.assign("../../index.html"); else showMenu();
+    };
+    function stampToday(cell) {
+      if (busy) return;
+      if (!pick) { // まだ えらんでいない：スタンプの ほうを ゆらす
+        EG.sfx.tap();
+        pal.classList.remove("nudge"); void pal.offsetWidth; pal.classList.add("nudge");
+        return;
+      }
+      busy = true;
       const S2 = load();
       if (S2.stamps.includes(T.key)) return;
       S2.stamps.push(T.key);
+      S2.emo[T.key] = pick;
       save(S2);
       EG.stars.add(GAME_ID);
-      btn.disabled = true; btn.textContent = "⭐ おしたよ";
-      const cell = cal.querySelector(`.d[data-d="${T.d}"]`);
-      if (cell) cell.appendChild(el(`<span class="st new">⭐</span>`));
-      EG.sfx.correct(); EG.sfx.cheer(); EG.confetti(80);
-      const n = S2.stamps.filter((k) => k.startsWith(T.key.slice(0, 8))).length;
+      cell.classList.remove("tapme");
+      cell.appendChild(el(`<span class="st new">${pick}</span>`));
+      setTimeout(() => { EG.sfx.pop(0); EG.sfx.pop(7); cell.classList.add("ponned"); }, 330); // スタンプが つく おと「ポン」（こえは ださない）
+      pal.hidden = true;
       // ビンゴ？
       const st2 = new Set(S2.stamps);
       const B2 = bingoOf(T, st2);
       const fresh = B2.done.filter((l) => !B.done.some((x) => x.id === l.id));
-      const near = nearBingo(T, st2);
       (async () => {
-        await EG.wait(550);
-        await ja(`はんこ、ぽん！ 今月は、${n}こ目だよ。`);
+        await EG.wait(800);
+        EG.confetti(60);
         if (fresh.length) {
           B2.cells.forEach((d) => { const c = cal.querySelector(`.d[data-d="${d}"]`); if (c) c.classList.add("bingo", "bingo-new"); });
           const bn = side.querySelector(".bingo-n");
@@ -193,11 +224,10 @@
           EG.stars.add(GAME_ID, 3 * fresh.length);
           EG.sfx.fanfare(); EG.sfx.cheer(true); EG.confetti(200);
           for (const l of fresh) { await ja(l.ja); await en(l.en); }
-        } else if (near.length) {
-          await ja(`あと1つで、${near[0].hint}ビンゴ！`);
-        }
+        } else EG.sfx.cheer();
+        side.querySelector("#goBtn").classList.add("ready");
       })();
-    };
+    }
     box.append(cal, side);
     fits.today.innerHTML = "";
     fits.today.appendChild(box);

@@ -177,3 +177,33 @@
   .bcard { width: 700px; height: 700px; }
   .bc b { font-size: 110px; }
 }
+
+/* ---- スタンプ（#58）：えらんで、きょうの ひにちを おす ---- */
+.stamps { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; flex: none; }
+.stamps[hidden] { display: none; }
+.st-hint { text-align: center; font-size: 22px; font-weight: 900; color: var(--ink-soft); }
+.st-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.st-grid button { aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border-radius: 18px; background: #faf6f2; font-size: 36px; transition: transform .15s; }
+@media (max-aspect-ratio: 5/4) {
+  .st-hint { font-size: 18px; }
+  .st-grid { gap: 6px; }
+  .st-grid button { font-size: 32px; border-radius: 14px; }
+  .side:has(.stamps:not([hidden])) > .card-today { flex: 1; }
+  .side:has(.stamps:not([hidden])) > .btns { flex: 1.35; }
+  .side > .btns .stamps { flex: none; }
+}
+.side:has(.stamps:not([hidden])) .card-today { padding-top: 56px; }
+.st-grid button.on { background: #ffe3ee; outline: 5px solid var(--accent); transform: scale(1.12); z-index: 1; }
+.stamps.nudge { animation: eg-shake .45s; }
+.cal .d.tapme { animation: st-tapme 1.1s ease-in-out infinite; }
+@keyframes st-tapme { 0%, 100% { box-shadow: 0 0 0 6px rgba(255, 111, 165, .25); } 50% { box-shadow: 0 0 0 16px rgba(255, 111, 165, .45); } }
+.cal .d .st { font-size: 30px; }
+.cal .d .st.new { animation: st-pon .45s cubic-bezier(.5, 0, .7, 1.4); }
+@keyframes st-pon {
+  0% { transform: translateX(-50%) translateY(-60px) rotate(-30deg) scale(3.2); opacity: 0; }
+  60% { transform: translateX(-50%) translateY(0) rotate(-8deg) scale(.85); opacity: 1; }
+  80% { transform: translateX(-50%) rotate(-14deg) scale(1.1); }
+  100% { transform: translateX(-50%) rotate(-12deg) scale(1); }
+}
+.cal .d.ponned { animation: eg-bump .35s; }
+.big-btn.go.ready { animation: eg-bump .6s 2; }

@@ -191,15 +191,19 @@
     };
     const guide = async (v, n) => {
       if (n === 1) {
+        // 1かいめ：じぶんで ブロックを タッチして かぞえてもらう（#59）。ブロックが ゆれて さわる ところを おしえる
         showHint();
-        const more = v < q.answer;
-        word.textContent = `${v} より ${more ? "おおい" : "すくない"} よ`;
-        const say = EG.say(`${v}より、${more ? "おおい" : "すくない"}よ。ブロックを みてね。`, "ja");
-        if (OP !== "div") {
-          await EG.wait(OP === "sub" ? 1000 : 300);
-          await flashAll([...stage.querySelectorAll(".eg-rod, .eg-ones > .eg-block, .eg-blocks > .eg-block")], q.answer > 20 ? 60 : 110);
+        tapCount.reset();
+        word.textContent = "👆 ブロックを タッチして かぞえてみよう";
+        const els = [...stage.querySelectorAll(".eg-rod, .eg-block")].filter((el) => !el.classList.contains("gone") && el.style.visibility !== "hidden");
+        if (!els.length) { // ひきざんで ぜんぶ なくなるとき（こたえ 0）は かぞえる ブロックが ない
+          word.textContent = "👀 のこりは いくつかな？ よく みてね";
+          await EG.say("残りは いくつかな？ よく見てね。", "ja");
+          return;
         }
-        await say;
+        els.forEach((el) => el.classList.add("wiggle"));
+        setTimeout(() => els.forEach((el) => el.classList.remove("wiggle")), 2400);
+        await EG.say("ブロックを タッチして、かぞえてみよう。", "ja");
         return;
       }
       showHint();
@@ -256,7 +260,14 @@
       word.textContent = `${n}  ${EG.numberWord(n)}`;
       EG.say(EG.numberWord(n), "en", { speed: 1.4 });
     });
-    return { reset() { n = 0; on = true; seen = new WeakSet(); }, off() { on = false; } };
+    return {
+      reset() {
+        n = 0; on = true; seen = new WeakSet();
+        stage.querySelectorAll(".counted").forEach((el) => el.classList.remove("counted"));
+        stage.querySelectorAll(".eg-block > .num, .eg-rod > .rod-n").forEach((t) => t.remove());
+      },
+      off() { on = false; },
+    };
   })();
 
   const div = (cls) => Object.assign(document.createElement("div"), { className: cls || "" });

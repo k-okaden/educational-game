@@ -1096,7 +1096,7 @@
    * 選んで答えるボタン（#51：あてずっぽうで すすまないよう、まちがえたら こたえへ みちびく）
    * - guide(v, n)：n かいめの まちがいのとき ゲームが見せるヒント（await するあいだは おせない）
    * - 2かいまちがえたら、のこりの まちがいを おせなくして、こたえのボタンを ひからせる
-   * - 1かいで あたったら「いっぱつ！」。onCorrect(v, b, { firstTry, wrongs })
+   * - onCorrect(v, b, { firstTry, wrongs })（「いっぱつ！」は わかりにくいので やめた。#60）
    */
   EG.renderChoices = (el, choices, answer, { label = (v) => v, onCorrect, onWrong, guide } = {}) => {
     el.innerHTML = "";
@@ -1123,7 +1123,6 @@
           EG.sfx.correct();
           EG.sfx.cheer();
           const firstTry = wrongs === 0;
-          if (firstTry) ippatsu(b);
           // 歓声のあとに読み上げが始まるよう、少しだけ待つ
           setTimeout(() => onCorrect && onCorrect(v, b, { firstTry, wrongs }), EG.settings.cheer && EG.settings.sound ? 550 : 0);
         } else {
@@ -1147,18 +1146,6 @@
       el.appendChild(b);
     });
   };
-  /** 1かいで あたったときの「✨いっぱつ！」（ごほうびを たすだけ。#51） */
-  function ippatsu(b) {
-    const r = b.getBoundingClientRect();
-    const d = document.createElement("div");
-    d.className = "eg-ippatsu";
-    d.textContent = "✨いっぱつ！";
-    d.style.left = r.left + r.width / 2 + "px";
-    d.style.top = r.top + "px";
-    document.body.appendChild(d);
-    setTimeout(() => d.remove(), 1600);
-  }
-
   /** 進み具合の丸 */
   EG.renderProgress = (el, done, total) => {
     el.className = "eg-progress";

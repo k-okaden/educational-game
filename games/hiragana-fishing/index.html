@@ -187,6 +187,11 @@ a { color: var(--shark); }
 .catch-photo { width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: #dfeef2; display: grid; place-items: center; animation: pop .6s cubic-bezier(.3,1.6,.5,1); }
 .catch-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .catch-photo .emo { font-size: 110px; }
+.num-catch { width: 100%; height: 100%; display: flex; flex-wrap: wrap; align-content: center; justify-content: center; gap: 2% 4%; padding: 4%; box-sizing: border-box; }
+.num-catch .nf { position: relative; font-size: 64px; line-height: 1; animation: pop .45s cubic-bezier(.3,1.6,.5,1); }
+.num-catch.n1 .nf, .num-catch.n2 .nf, .num-catch .nf.zero { font-size: 110px; }
+.num-catch.n7 .nf, .num-catch.n8 .nf, .num-catch.n9 .nf { font-size: 52px; }
+.num-catch .nf i { position: absolute; right: -6px; bottom: -4px; font: 900 22px/1 system-ui, sans-serif; font-style: normal; color: #fff; background: #ff8a3d; border-radius: 999px; min-width: 30px; padding: 4px 6px; text-align: center; box-sizing: border-box; }
 @keyframes pop { from { transform: scale(.3) rotate(-12deg); } to { transform: none; } }
 .catch-name { font-family: var(--font-char); font-weight: 600; font-size: 46px; letter-spacing: .06em; line-height: 1.2; margin-top: 6px; }
 .catch-name b, .zk .n b, .dt-name b { color: var(--guide); font-weight: 600; }
@@ -236,9 +241,25 @@ a { color: var(--shark); }
 .dt-real img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; display: block; }
 .dt-real img.illust { object-fit: contain; background: #f2fbff; padding: 2px; }
 #chartTabs button { font-size: 22px; padding: 10px 22px; min-height: 60px; }
-.dt-alts { display: flex; flex-wrap: wrap; gap: 8px; }
-.dt-alts:empty { display: none; }
-.dt-alts .dt-real { margin-top: 8px; }
+.dt-photo { position: relative; }
+.dt-photo.second { aspect-ratio: 16 / 9; margin-top: 10px; }
+.dt-art { position: absolute; right: 8px; bottom: 8px; width: 64px; height: 64px; border: 0; border-radius: 50%; background: rgba(255,255,255,.85); font-size: 30px; line-height: 1; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+.dt-photo.car { display: block; }
+.car-track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+.car-track::-webkit-scrollbar { display: none; }
+.car-slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; }
+.car-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.car-slide.art { background: radial-gradient(circle at 50% 45%, #f2fbff, #cfe8f1); }
+.car-slide.art img { object-fit: contain; padding: 4%; box-sizing: border-box; }
+.car-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 56px; height: 88px; border: 0; border-radius: 14px; background: rgba(255,255,255,.7); font-size: 40px; font-weight: 900; color: var(--sea-deep); line-height: 1; }
+.car-btn.prev { left: 6px; } .car-btn.next { right: 6px; }
+.car-dots { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+.car-dots button { width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; font-size: 18px; }
+.car-dots button::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #c9dbe1; }
+.car-dots button:not(:empty)::before { display: none; }
+.car-dots button:not(:empty) { opacity: .45; }
+.car-dots button.on::before { background: var(--sea-deep); }
+.car-dots button.on:not(:empty) { opacity: 1; }
 .dt-credit { font-size: 10px; color: var(--muted); opacity: .6; margin-top: 6px; line-height: 1.4; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .dt-name { font-family: var(--font-char); font-weight: 600; font-size: 44px; line-height: 1.15; margin: 0; }
 .dt-name b { font-size: 1.25em; }
@@ -403,7 +424,7 @@ input { -webkit-user-select: text; user-select: text; font-family: inherit; }
     <div class="card" id="catchCard">
       <div class="catch-photo" id="catchPhoto"></div>
       <div class="catch-name" id="catchName"></div>
-      <div class="catch-sub">を つったよ！</div>
+      <div class="catch-sub" id="catchSub">を つったよ！</div>
       <div class="catch-new" id="catchNew" hidden>はじめて！ ずかんに のったよ</div>
       <div class="catch-actions">
         <button class="pill alt" id="catchZukan">ずかんを みる</button>
@@ -443,7 +464,7 @@ input { -webkit-user-select: text; user-select: text; font-family: inherit; }
       <div class="panel-head">
         <h2>もじ ひょう</h2>
         <span class="count" id="chartCount"></span>
-        <div class="chips" id="chartTabs" role="group" aria-label="ページ"><button data-p="0">あ〜ん</button><button data-p="1">が〜ぽ</button></div>
+        <div class="chips" id="chartTabs" role="group" aria-label="ページ"><button data-p="0">あ〜ん</button><button data-p="1">が〜ぽ</button><button data-p="2">0〜9</button></div>
       </div>
       <div class="chart-help">もじを タッチすると れんしゅう できるよ。ひだりの ボタンで うみに でてくる もじを えらべるよ。★は なぞる・みてかく・きいてかく で かけた しるし。</div>
       <div class="chart-area" id="chartArea"><div class="chart" id="chartGrid"></div></div>
@@ -479,11 +500,17 @@ const ROWS = [
   ['ら','り','る','れ','ろ'], ['わ',null,null,null,'を'], ['ん',null,null,null,null],
   // 濁音・半濁音（educational-game #54）。もじひょうでは「が〜ぽ」のページ
   ['が','ぎ','ぐ','げ','ご'], ['ざ','じ','ず','ぜ','ぞ'], ['だ','ぢ','づ','で','ど'], ['ば','び','ぶ','べ','ぼ'], ['ぱ','ぴ','ぷ','ぺ','ぽ'],
+  // すうじ（educational-game #61）。もじひょうでは「0〜9」のページ。書くと その数だけ さかなが つれる
+  ['0','1','2','3','4'], ['5','6','7','8','9'],
 ];
-const DAKU_FROM = 11, ZA_ROW = 12, PA_ROW = 15;
+const DAKU_FROM = 11, ZA_ROW = 12, PA_ROW = 15, NUM_FROM = 16;
+const isNum = ch => /^[0-9]$/.test(ch);
+const chartPageOf = ri => ri >= NUM_FROM ? 2 : ri >= DAKU_FROM ? 1 : 0;
 const ALL = ROWS.flat().filter(Boolean);
 const BY_LETTER = {};
 for (const c of CREATURES) (BY_LETTER[c.ch] ||= []).push(c);
+// すうじの さかな（ずかんには のらない）。0 は あわだけ
+for (let d = 0; d <= 9; d++) BY_LETTER[d] = [{ id: 'num-' + d, ch: String(d), num: d, name: d ? 'さかな' : 'あわ', emoji: d ? '🐟' : '🫧', small: true }];
 const BY_ID = Object.fromEntries(CREATURES.map(c => [c.id, c]));
 const GROUPS = { same: 'さめ', sakana: 'さかな', ika: 'いか・たこ', kani: 'かに・えび・やどかり', kujira: 'くじら・しゃち', kemono: 'うみの けもの', kame: 'かめ', kurage: 'くらげ', tori: 'うみの とり' };
 const KID_CM = 110;
@@ -525,6 +552,7 @@ const state = freshState(mergeStates(EG.save.all(GAME_ID)));
 // 濁音を足したとき（#54）：じんべえざめ に会えるよう「ざ」の ぎょうを 1かいだけ うみに だす
 if (!state.daku) { if (!state.rows.includes(ZA_ROW)) state.rows.push(ZA_ROW); state.daku = true; save(); }
 // ペンギンも 出るように（#57）：「ぱ」の ぎょう（ぺんぎん）を 1かいだけ うみに だす
+if (!state.num) { for (const r of [NUM_FROM, NUM_FROM + 1]) if (!state.rows.includes(r)) state.rows.push(r); state.rows.sort((a, b) => a - b); state.num = true; save(); }
 if (!state.pen) { if (!state.rows.includes(PA_ROW)) state.rows.push(PA_ROW); state.rows.sort((a, b) => a - b); state.pen = true; save(); }
 const player = { id: kid.id, name: kid.name };
 function save() { EG.save.set(GAME_ID, JSON.parse(JSON.stringify(state))); }
@@ -582,7 +610,7 @@ try { speechSynthesis.onvoiceschanged = pickVoice; } catch {}
 function say(text) { EG.say(text, 'ja', { speed: .95 / EG.settings.rate }); }
 const toKata = s => s.replace(/[ぁ-ゖ]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0x60));
 // a single letter inside a sentence: "か、という字" reads clearly; を is taught as くっつきの「を」
-const letterWord = ch => ch === 'を' ? 'くっつきの、を' : `${ch}、`;
+const letterWord = ch => ch === 'を' ? 'くっつきの、を' : isNum(ch) ? `数字の${ch}、` : `${ch}、`;
 
 /* ================= stroke recognizer =================
    Stroke data: KanjiVG (109x109 units). Each stroke is resampled to RS points.
@@ -754,7 +782,7 @@ function pickCreature(except) {
   if (except) on.add(except.data.id); // 入れかわるときは 別の生き物に
   let pool = enabledLetters().flatMap(ch => BY_LETTER[ch]).filter(c => !on.has(c.id));
   if (!pool.length) return null;
-  const w = pool.map(c => state.caught[c.id] ? 1 : 2);
+  const w = pool.map(c => c.num != null || state.caught[c.id] ? 1 : 2);
   let r = Math.random() * w.reduce((a, b) => a + b, 0);
   for (let i = 0; i < pool.length; i++) { r -= w[i]; if (r <= 0) return pool[i]; }
   return pool[pool.length - 1];
@@ -1306,7 +1334,36 @@ function photoHTML(c, cls = 'emo', art = false) {
   return c.img ? `<img src="${c.img}" alt="${c.name}の しゃしん" loading="lazy">` : `<span class="${cls}"${c.filter ? ` style="filter:${c.filter}"` : ''}>${c.emoji}</span>`;
 }
 function nameHTML(c) { return `<b>${c.name[0]}</b>${c.name.slice(1)}`; }
+/** すうじの さかな：書いた数だけ さかなが あらわれて、えいごで かぞえる */
+async function showNumCatch(f) {
+  const d = f.data, n = d.num, me = (numCatchRun = {});
+  EG.stars.add(GAME_ID); EG.sfx.cheer();
+  catchFish = f;
+  const box = $('#catchPhoto');
+  box.innerHTML = `<div class="num-catch n${Math.min(n, 9)}">${n ? '' : '<span class="nf zero">🫧</span>'}</div>`;
+  $('#catchName').innerHTML = n ? `<b>${n}</b>ひき` : '<b>0</b>ひき';
+  $('#catchSub').textContent = n ? 'つったよ！' : 'あわだけ だったよ';
+  $('#catchNew').hidden = true; $('#catchZukan').hidden = true;
+  showOverlay(catchOv);
+  const words = [...Array(n)].map((_, i) => EG.numberWord(i + 1));
+  EG.sayPrefetch(words);
+  if (!n) { say('あわ だけ だったよ。'); await EG.wait(1400); if (numCatchRun === me) EG.say('zero!'); return; }
+  say(`${n}匹釣れたよ！ 数えてみよう。`);
+  await EG.wait(1800);
+  const wrap = box.querySelector('.num-catch');
+  for (let i = 0; i < n; i++) {
+    if (numCatchRun !== me) return;
+    const s = document.createElement('span'); s.className = 'nf'; s.innerHTML = `🐟<i>${i + 1}</i>`;
+    wrap.appendChild(s); EG.sfx.pop(i * 2);
+    EG.say(words[i], 'en', { interrupt: false });
+    await EG.wait(850);
+  }
+  if (numCatchRun === me) { await EG.wait(300); EG.say(`${words[n - 1]} fish!`, 'en', { interrupt: false }); }
+}
+let numCatchRun = null;
 function showCatch(f) {
+  if (f.data.num != null) { showNumCatch(f); return; }
+  $('#catchSub').textContent = 'を つったよ！'; $('#catchZukan').hidden = false;
   const d = f.data, isNew = !state.caught[d.id];
   state.caught[d.id] = (state.caught[d.id] || 0) + 1; save(); updateCount();
   EG.stars.add(GAME_ID); EG.sfx.cheer();
@@ -1328,6 +1385,7 @@ function showCatch(f) {
 }
 function finishCatch() {
   if (!catchFish) return;
+  numCatchRun = null;
   hideOverlay(catchOv);
   catchFish.el.remove(); fishes = fishes.filter(x => x !== catchFish);
   catchFish = null; fill(false); busy = false;
@@ -1378,8 +1436,44 @@ function renderZukanList() {
   }).join('');
   document.querySelectorAll('#zkChips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === zkFilter)));
 }
-let detailInner = null;
+let detailInner = null, detailId = null;
+// ずかんの しゃしん（#62 #63）：Wikimedia・Pixabay の2まいまで と イラスト。
+// よこむき（はばに よゆうが ある）：2まいを たてに ならべて そのまま見せる。イラストは 1まいめの すみの 🎨 で いれかえ。
+// たてむき など：1まいずつ。よこに すべらせるか ‹ › で きりかえ、下の ・ で いまの まいすう。
+const wideDetail = () => innerWidth > innerHeight && innerWidth >= 900;
+function photoBlockHTML(c, cr) {
+  const img = (src, art) => `<img${art ? ' class="illust"' : ''} src="${src}" alt="${c.name}の ${art ? 'え' : 'しゃしん'}">`;
+  if (!cr.length) return `<div class="dt-photo${c.illust ? ' art' : ''}" data-say="name">${photoHTML(c)}</div>`;
+  if (wideDetail() && cr.length > 1) return `
+    <div class="dt-photo" data-say="name" id="dtMain">${img(cr[0].img)}${c.illust ? `<button class="dt-art" id="dtArt" aria-label="イラスト">🎨</button>` : ''}</div>
+    <div class="dt-photo second" data-say="name">${img(cr[1].img)}</div>`;
+  const slides = cr.map(x => img(x.img));
+  if (c.illust) slides.push(img(c.illust, true));
+  if (slides.length === 1) return `<div class="dt-photo" data-say="name">${slides[0]}</div>`;
+  return `
+    <div class="dt-photo car" data-say="name"><div class="car-track" id="carTrack">${slides.map((x, i) => `<div class="car-slide${i === cr.length ? ' art' : ''}">${x}</div>`).join('')}</div>
+      <button class="car-btn prev" data-d="-1" aria-label="まえ">‹</button><button class="car-btn next" data-d="1" aria-label="つぎ">›</button></div>
+    <div class="car-dots" id="carDots">${slides.map((_, i) => `<button data-i="${i}" aria-label="${i + 1}まいめ"${i ? '' : ' class="on"'}>${i === cr.length ? '🎨' : ''}</button>`).join('')}</div>`;
+}
+function wirePhotos(box, c) {
+  const art = box.querySelector('#dtArt');
+  if (art) art.addEventListener('click', e => {
+    e.stopPropagation(); sfx.tap();
+    const main = box.querySelector('#dtMain'), on = main.classList.toggle('art'), src = on ? c.illust : CREDITS[c.id][0].img;
+    main.querySelector('img').outerHTML = `<img${on ? ' class="illust"' : ''} src="${src}" alt="">`;
+    art.textContent = on ? '📷' : '🎨';
+  });
+  const track = box.querySelector('#carTrack');
+  if (!track) return;
+  const dots = [...box.querySelectorAll('#carDots button')], n = dots.length;
+  const cur = () => Math.round(track.scrollLeft / Math.max(1, track.clientWidth));
+  const go = i => { i = (i + n) % n; track.scrollTo({ left: i * track.clientWidth, behavior: 'smooth' }); };
+  track.addEventListener('scroll', () => { const i = cur(); dots.forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+  box.querySelectorAll('.car-btn').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); sfx.tap(); go(cur() + +b.dataset.d); }));
+  dots.forEach((d, i) => d.addEventListener('click', () => { sfx.tap(); go(i); }));
+}
 function showDetail(id) {
+  detailId = id;
   const c = BY_ID[id], n = state.caught[id] || 0;
   const outer = $('#zkDetail');
   if (!detailInner) detailInner = EG.fit(outer, { fill: true });
@@ -1397,8 +1491,7 @@ function showDetail(id) {
       <div style="display:flex;gap:10px;margin-bottom:12px;align-items:center"><button class="pill alt" id="dtBack">← もどる</button><button class="pill alt" id="dtSay" data-say="all">🔊 ぜんぶ よむ</button><span class="dt-hint">さわった ところを よむよ</span></div>
       <div class="detail">
         <div>
-          <div class="dt-photo${c.illust && !c.img ? ' art' : ''}" data-say="name">${photoHTML(c)}</div>
-          <div class="dt-alts" id="dtAlts"></div>
+          ${photoBlockHTML(c, cr)}
           ${cr.length ? `<div class="dt-credit">${cr.map((x, i) => `しゃしん${cr.length > 1 ? i + 1 : ''}: ${escapeHTML(x.artist)} / ${escapeHTML(x.license)} / <a href="${x.source}" target="_blank" rel="noopener">${x.site === 'px' ? 'Pixabay' : 'Wikimedia Commons'}</a>`).join('<br>')}</div>` : ''}
         </div>
         <div>
@@ -1419,20 +1512,7 @@ function showDetail(id) {
           </div>
         </div>
       </div>`;
-    // しゃしん（Wikimedia・Pixabay の2まいまで）と イラストを きりかえる（#62）。おおきく 出ていない ものを 下に ならべる
-    const views = cr.map((x, i) => ({ src: x.img, label: cr.length > 1 ? `📷 しゃしん${i + 1}` : '📷 しゃしん' }));
-    if (c.illust && cr.length) views.push({ src: c.illust, art: true, label: '🎨 イラスト' });
-    let shown = 0;
-    const drawAlts = () => {
-      const alts = box.querySelector('#dtAlts');
-      alts.innerHTML = views.map((v, i) => i === shown ? '' : `<button class="dt-real" data-v="${i}"><img${v.art ? ' class="illust"' : ''} src="${v.src}" alt=""><span>${v.label}</span></button>`).join('');
-      alts.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
-        sfx.tap(); shown = +b.dataset.v; const v = views[shown], ph = box.querySelector('.dt-photo');
-        ph.innerHTML = `<img${v.art ? ' class="illust"' : ''} src="${v.src}" alt="${c.name}の ${v.art ? 'え' : 'しゃしん'}">`; ph.classList.toggle('art', !!v.art);
-        drawAlts();
-      }));
-    };
-    if (views.length > 1) drawAlts();
+    wirePhotos(box, c);
     const parts = detailSpeech(c, n);
     box.querySelectorAll('[data-say]').forEach(el => el.addEventListener('click', () => {
       const k = el.dataset.say;
@@ -1539,7 +1619,7 @@ function renderChart() {
   $('#chartCount').textContent = `${done} / ${ALL.length} もじ`;
   document.querySelectorAll('#chartTabs button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.p === chartPage)));
   $('#chartGrid').innerHTML = ROWS.map((row, ri) => {
-    if ((ri >= DAKU_FROM) !== (chartPage === 1)) return '';
+    if (chartPageOf(ri) !== chartPage) return '';
     const fishable = row.some(ch => ch && BY_LETTER[ch]);
     const on = state.rows.includes(ri);
     return `<div class="chart-row">
@@ -1559,7 +1639,8 @@ $('#chartGrid').addEventListener('click', e => {
     else state.rows.push(ri);
     state.rows.sort((a, b) => a - b); save(); rowsChanged = true; renderChart();
   } else {
-    say(spoken(t.dataset.ch));
+    const ch = t.dataset.ch;
+    if (isNum(ch)) { say(ch); EG.say(EG.numberWord(+ch)); } else say(spoken(ch));
     openSheet(t.dataset.ch, null);
   }
 });
@@ -1600,8 +1681,11 @@ for (let i = 0; i < 10; i++) {
   bub.appendChild(b);
 }
 document.addEventListener('gesturestart', e => e.preventDefault());
+let lastWide = wideDetail();
 window.addEventListener('resize', () => {
   if (!$('#zukan').hidden && $('#zkList').style.display !== 'none') renderZukanList();
+  else if (!$('#zukan').hidden && detailId && $('#zkDetail').style.display !== 'none' && wideDetail() !== lastWide) showDetail(detailId);
+  lastWide = wideDetail();
   if (!$('#credits').hidden) paginateCredits();
   for (const f of fishes) f.y = laneY(f.lane);
   fill(false);

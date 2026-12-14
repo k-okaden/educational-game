@@ -164,4 +164,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 9399447;
+self.EG_OFFLINE_BYTES = 9424501;
