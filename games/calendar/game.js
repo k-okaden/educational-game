@@ -159,7 +159,6 @@
       },
     });
     const todayCell = cal.querySelector(`.d[data-d="${T.d}"]`);
-    if (!done && todayCell) todayCell.classList.add("tapme");
     const side = el(`<div class="side">
       <div class="pnl card-today">
         <button class="say-btn eg-center" aria-label="もういちど きく">🔊</button>
@@ -171,21 +170,33 @@
         <div class="en">${w.en}, ${dateEn(T.m, T.d)}</div>
       </div>
       <div class="btns">
-        <div class="pnl stamps"${done ? " hidden" : ""}>
-          <div class="st-hint" id="stHint">すきな スタンプを えらんでね</div>
-          <div class="st-grid">${STAMPS.map((x) => `<button class="eg-center" data-e="${x}" aria-label="${x}">${x}</button>`).join("")}</div>
+        <div class="pnl stamps step1"${done ? " hidden" : ""}>
+          <div class="st-hint" id="stHint"></div>
+          <div class="st-grid">${STAMPS.map((x, i) => `<button class="eg-center" data-e="${x}" aria-label="${x}" style="--i:${i}">${x}</button>`).join("")}</div>
         </div>
-        <button class="big-btn go" id="goBtn">▶ あそぶ</button>
+        <button class="big-btn go" id="goBtn"${done ? "" : " hidden"}>▶ あそぶ</button>
       </div>
     </div>`);
     const pal = side.querySelector(".stamps"), hint = side.querySelector("#stHint");
-    const choose = (x) => {
+    // ① スタンプを えらぶ → ② きょうの ひにちを おす（#69：じゅんばんに ひからせて あんない）
+    const HINT1 = `<span class="st-num">1</span>すきな スタンプを えらんでね <span class="st-arrow">👇</span>`;
+    const HINT2 = `<span class="st-num">2</span>きょうの ひにちを おしてね <span class="st-arrow land">👈</span><span class="st-arrow port">👆</span>`;
+    hint.innerHTML = HINT1;
+    let said2 = false;
+    const choose = (x, quiet) => {
       pick = x;
       pal.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.e === x));
-      hint.textContent = "きょうの ひにちを おしてね 👉";
+      pal.classList.remove("step1"); pal.classList.add("step2");
+      hint.innerHTML = HINT2;
+      if (todayCell) {
+        todayCell.classList.add("tapme");
+        todayCell.querySelectorAll(".ghost, .finger").forEach((n) => n.remove());
+        todayCell.append(el(`<span class="st ghost">${x}</span>`), el(`<span class="finger">👆</span>`));
+      }
+      if (!quiet && !said2) { said2 = true; ja("今日の、日にちを、押してね。"); }
     };
-    pal.querySelectorAll("button").forEach((b) => (b.onclick = () => { EG.sfx.pop(STAMPS.indexOf(b.dataset.e)); choose(b.dataset.e); }));
-    if (pick && !done) choose(pick);
+    pal.querySelectorAll("button").forEach((b) => (b.onclick = () => { if (busy) return; EG.sfx.pop(STAMPS.indexOf(b.dataset.e)); choose(b.dataset.e); }));
+    if (pick && !done) choose(pick, true);
     side.querySelector(".wdc").style.setProperty("--wc", w.c);
     side.querySelector(".say-btn").onclick = () => { EG.sfx.tap(); sayToday(); };
     side.querySelector("#goBtn").onclick = () => {
@@ -194,9 +205,10 @@
     };
     function stampToday(cell) {
       if (busy) return;
-      if (!pick) { // まだ えらんでいない：スタンプの ほうを ゆらす
+      if (!pick) { // まだ えらんでいない：スタンプの ほうを ゆらして、もういちど いう
         EG.sfx.tap();
         pal.classList.remove("nudge"); void pal.offsetWidth; pal.classList.add("nudge");
+        ja("先に、好きなスタンプを、選んでね。");
         return;
       }
       busy = true;
@@ -207,6 +219,7 @@
       save(S2);
       EG.stars.add(GAME_ID);
       cell.classList.remove("tapme");
+      cell.querySelectorAll(".ghost, .finger").forEach((n) => n.remove());
       cell.appendChild(el(`<span class="st new">${pick}</span>`));
       setTimeout(() => { EG.sfx.pop(0); EG.sfx.pop(7); cell.classList.add("ponned"); }, 330); // スタンプが つく おと「ポン」（こえは ださない）
       pal.hidden = true;
@@ -225,7 +238,8 @@
           EG.sfx.fanfare(); EG.sfx.cheer(true); EG.confetti(200);
           for (const l of fresh) { await ja(l.ja); await en(l.en); }
         } else EG.sfx.cheer();
-        side.querySelector("#goBtn").classList.add("ready");
+        const go = side.querySelector("#goBtn");
+        go.hidden = false; go.classList.add("ready");
       })();
     }
     box.append(cal, side);
@@ -234,7 +248,8 @@
     const t = todayTexts(T);
     EG.sayPrefetch([t.ja], "ja");
     EG.sayPrefetch([t.en], "en");
-    if (first) EG.wait(400).then(sayToday);
+    if (!done) EG.sayPrefetch(["好きなスタンプを、選んでね。", "今日の、日にちを、押してね。"], "ja");
+    if (first) EG.wait(400).then(async () => { await sayToday(); if (!pick && !load().stamps.includes(T.key)) ja("好きなスタンプを、選んでね。"); });
   }
 
   // ---------- ② あそびを えらぶ ----------

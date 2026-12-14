@@ -178,25 +178,50 @@
   .bc b { font-size: 110px; }
 }
 
-/* ---- スタンプ（#58）：えらんで、きょうの ひにちを おす ---- */
-.stamps { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 8px; flex: none; }
-.stamps[hidden] { display: none; }
-.st-hint { text-align: center; font-size: 22px; font-weight: 900; color: var(--ink-soft); }
-.st-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
-.st-grid button { aspect-ratio: 1; min-width: 0; min-height: 0; padding: 0; border-radius: 18px; background: #faf6f2; font-size: 36px; transition: transform .15s; }
+/* ---- スタンプ（#58、#69）：① えらぶ → ② きょうの ひにちを おす ---- */
+.stamps { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; flex: 1; min-height: 0; }
+.stamps[hidden], .big-btn.go[hidden] { display: none; }
+.st-hint { min-width: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 21px; font-weight: 900; color: var(--ink); white-space: nowrap; }
+.st-num { flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 21px; line-height: 34px; text-align: center; }
+.st-arrow { display: inline-block; animation: st-arrow .8s ease-in-out infinite; }
+.st-arrow.port { display: none; }
+.st-grid { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.st-grid button { width: 100%; height: 100%; min-width: 0; min-height: 0; padding: 0; border-radius: 20px; background: #faf6f2; font-size: 54px; box-shadow: 0 4px 0 rgba(59, 47, 42, .12); transition: transform .15s; }
+.st-grid button:active { transform: translateY(3px) scale(.96); }
+.stamps.step1 { animation: st-glow 1.3s ease-in-out infinite; }
+.stamps.step1 .st-grid button { animation: st-wave 2.6s ease-in-out infinite; animation-delay: calc(var(--i) * .12s); }
+.stamps.step2 .st-grid button:not(.on) { opacity: .75; }
+.st-grid button.on { background: #ffe3ee; outline: 6px solid var(--accent); transform: scale(1.1); z-index: 1; opacity: 1; }
+@keyframes st-glow { 0%, 100% { box-shadow: inset 0 0 0 4px rgba(255, 111, 165, .45), var(--shadow); } 50% { box-shadow: inset 0 0 0 9px rgba(255, 111, 165, .8), var(--shadow); } }
+@keyframes st-wave { 0%, 70%, 100% { transform: none; } 80% { transform: translateY(-10px) scale(1.08); } 90% { transform: translateY(0); } }
+@keyframes st-arrow { 0%, 100% { transform: none; } 50% { transform: translate(-6px, 4px); } }
+/* よこ：「きょう」の カードを ちいさめにして、スタンプを おおきく */
+.side:has(.stamps:not([hidden])) > .card-today { flex: none; height: 236px; padding: 12px 104px 12px 14px; gap: 2px; }
+.side:has(.stamps:not([hidden])) > .btns { flex: 1; min-height: 0; }
+.side:has(.stamps:not([hidden])) .card-today .q { font-size: 22px; }
+.side:has(.stamps:not([hidden])) .card-today .big { font-size: 36px; }
+.side:has(.stamps:not([hidden])) .card-today .wdc { font-size: 34px; }
+.side:has(.stamps:not([hidden])) .card-today .yomi, .side:has(.stamps:not([hidden])) .card-today .en { font-size: 19px; }
+.side:has(.stamps:not([hidden])) .card-today .bingo-n { top: 10px; }
 @media (max-aspect-ratio: 5/4) {
-  .st-hint { font-size: 18px; }
-  .st-grid { gap: 6px; }
-  .st-grid button { font-size: 32px; border-radius: 14px; }
-  .side:has(.stamps:not([hidden])) > .card-today { flex: 1; }
-  .side:has(.stamps:not([hidden])) > .btns { flex: 1.35; }
-  .side > .btns .stamps { flex: none; }
+  .st-arrow.land { display: none; }
+  .st-arrow.port { display: inline-block; }
+  .st-hint { font-size: 21px; gap: 6px; }
+  .st-num { width: 34px; height: 34px; line-height: 34px; font-size: 21px; }
+  .st-grid { gap: 8px; }
+  .st-grid button { font-size: 48px; }
+  .side:has(.stamps:not([hidden])) { min-height: 0; }
+  .side:has(.stamps:not([hidden])) > .card-today { flex: 1; min-width: 0; height: auto; padding: 18px; padding-top: 56px; }
+  .side:has(.stamps:not([hidden])) .card-today .big { font-size: 40px; }
+  .side:has(.stamps:not([hidden])) > .btns { flex: 1.5; min-width: 0; }
 }
-.side:has(.stamps:not([hidden])) .card-today { padding-top: 56px; }
-.st-grid button.on { background: #ffe3ee; outline: 5px solid var(--accent); transform: scale(1.12); z-index: 1; }
 .stamps.nudge { animation: eg-shake .45s; }
 .cal .d.tapme { animation: st-tapme 1.1s ease-in-out infinite; }
-@keyframes st-tapme { 0%, 100% { box-shadow: 0 0 0 6px rgba(255, 111, 165, .25); } 50% { box-shadow: 0 0 0 16px rgba(255, 111, 165, .45); } }
+@keyframes st-tapme { 0%, 100% { box-shadow: 0 0 0 6px rgba(255, 111, 165, .25); } 50% { box-shadow: 0 0 0 18px rgba(255, 111, 165, .5); } }
+.cal .d .st.ghost { opacity: .35; animation: st-ghost 1.1s ease-in-out infinite; }
+@keyframes st-ghost { 0%, 100% { opacity: .25; } 50% { opacity: .55; } }
+.cal .d .finger { position: absolute; right: -10px; bottom: -22px; font-size: 44px; line-height: 1; pointer-events: none; z-index: 2; animation: st-finger .9s ease-in-out infinite; }
+@keyframes st-finger { 0%, 100% { transform: translate(0, 0); } 50% { transform: translate(-6px, -10px); } }
 .cal .d .st { font-size: 30px; }
 .cal .d .st.new { animation: st-pon .45s cubic-bezier(.5, 0, .7, 1.4); }
 @keyframes st-pon {
