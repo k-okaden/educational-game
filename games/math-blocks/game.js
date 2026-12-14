@@ -115,6 +115,7 @@
     speechSynthesis?.cancel?.();
     play.classList.add("eg-hidden");
     menu.classList.remove("eg-hidden");
+    play.querySelectorAll(".hint-btn").forEach((x) => x.remove());
   }
   function start(lv) {
     level = lv; qIndex = 0; retry = [];
@@ -157,6 +158,8 @@
 
     const view = drawers[OP](q);
     tapCount.reset();
+    // まえの もんだいの ヒント／くばる ボタンが のこらないように（メニューに もどって また はじめたとき 2つになっていた。#68）
+    play.querySelectorAll(".hint-btn").forEach((x) => x.remove());
     if (level.hint === "button") {
       stageBox.classList.add("eg-hidden");
       const hb = document.createElement("button");
