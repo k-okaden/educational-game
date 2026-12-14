@@ -20,26 +20,26 @@
     add: {
       title: "たしざん", sym: "+", word: "plus", lead: "あわせて いくつ？",
       levels: [
-        { label: "5まで", icon: "🟦🟧", hint: "always", max: 6, gen: () => genAdd(2, 5) },
-        { label: "10まで", icon: "🟦🟦🟧", hint: "always", max: 12, gen: () => genAdd(6, 10) },
-        { label: "20まで", icon: "🔟➕", hint: "always", max: 22, gen: () => genAdd(11, 20) },
-        { label: "100まで", icon: "💯", hint: "always", max: 100, gen: () => genAdd(21, 100) },
+        { label: "5まで", icon: "🟦🟧", hint: "button", max: 6, gen: () => genAdd(2, 5) },
+        { label: "10まで", icon: "🟦🟦🟧", hint: "button", max: 12, gen: () => genAdd(6, 10) },
+        { label: "20まで", icon: "🔟➕", hint: "button", max: 22, gen: () => genAdd(11, 20) },
+        { label: "100まで", icon: "💯", hint: "button", max: 100, gen: () => genAdd(21, 100) },
       ],
     },
     sub: {
       title: "ひきざん", sym: "−", word: "minus", lead: "のこりは いくつ？",
       levels: [
-        { label: "5まで", icon: "🟦❌", hint: "always", max: 5, gen: () => genSub(2, 5) },
-        { label: "10まで", icon: "🟦🟦❌", hint: "always", max: 10, gen: () => genSub(6, 10) },
-        { label: "20まで", icon: "🔟➖", hint: "always", max: 20, gen: () => genSub(11, 20) },
-        { label: "100まで", icon: "💯", hint: "always", max: 100, gen: () => genSub(21, 100) },
+        { label: "5まで", icon: "🟦❌", hint: "button", max: 5, gen: () => genSub(2, 5) },
+        { label: "10まで", icon: "🟦🟦❌", hint: "button", max: 10, gen: () => genSub(6, 10) },
+        { label: "20まで", icon: "🔟➖", hint: "button", max: 20, gen: () => genSub(11, 20) },
+        { label: "100まで", icon: "💯", hint: "button", max: 100, gen: () => genSub(21, 100) },
       ],
     },
     mul: {
       title: "かけざん", sym: "×", word: "times", lead: "ぜんぶで いくつ？",
       levels: [
-        { label: "1〜3のだん", icon: "🟦🟦", hint: "always", max: 20, gen: () => genMul(1, 3, 5) },
-        { label: "4・5のだん", icon: "🟦🟦🟦", hint: "always", max: 50, gen: () => genMul(4, 5, 9) },
+        { label: "1〜3のだん", icon: "🟦🟦", hint: "button", max: 20, gen: () => genMul(1, 3, 5) },
+        { label: "4・5のだん", icon: "🟦🟦🟦", hint: "button", max: 50, gen: () => genMul(4, 5, 9) },
         { label: "6〜10のだん", icon: "🧮", hint: "button", max: 100, gen: () => genMul(6, 10, 10) },
       ],
     },
