@@ -183,6 +183,9 @@
     const HINT2 = `<span class="st-num">2</span>きょうの ひにちを おしてね <span class="st-arrow land">👈</span><span class="st-arrow port">👆</span>`;
     hint.innerHTML = HINT1;
     let said2 = false;
+    // iPad は ページを開いた すぐは 音が出せない（#70）：さいしょに さわったときに「きょうは…」を読む
+    let introPending = false;
+    const intro = async () => { if (!introPending) return; introPending = false; await sayToday(); };
     const choose = (x, quiet) => {
       pick = x;
       pal.querySelectorAll("button").forEach((b) => b.classList.toggle("on", b.dataset.e === x));
@@ -193,12 +196,12 @@
         todayCell.querySelectorAll(".ghost, .finger").forEach((n) => n.remove());
         todayCell.append(el(`<span class="st ghost">${x}</span>`), el(`<span class="finger">👆</span>`));
       }
-      if (!quiet && !said2) { said2 = true; ja("今日の、日にちを、押してね。"); }
+      if (!quiet && !said2) { said2 = true; intro().then(() => { if (!load().stamps.includes(T.key)) ja("今日の、日にちを、押してね。"); }); }
     };
     pal.querySelectorAll("button").forEach((b) => (b.onclick = () => { if (busy) return; EG.sfx.pop(STAMPS.indexOf(b.dataset.e)); choose(b.dataset.e); }));
     if (pick && !done) choose(pick, true);
     side.querySelector(".wdc").style.setProperty("--wc", w.c);
-    side.querySelector(".say-btn").onclick = () => { EG.sfx.tap(); sayToday(); };
+    side.querySelector(".say-btn").onclick = () => { EG.sfx.tap(); introPending = false; sayToday(); };
     side.querySelector("#goBtn").onclick = () => {
       EG.sfx.tap();
       if (LOGIN) location.assign("../../index.html"); else showMenu();
@@ -208,10 +211,11 @@
       if (!pick) { // まだ えらんでいない：スタンプの ほうを ゆらして、もういちど いう
         EG.sfx.tap();
         pal.classList.remove("nudge"); void pal.offsetWidth; pal.classList.add("nudge");
-        ja("先に、好きなスタンプを、選んでね。");
+        intro().then(() => ja("先に、好きなスタンプを、選んでね。"));
         return;
       }
       busy = true;
+      introPending = false;
       const S2 = load();
       if (S2.stamps.includes(T.key)) return;
       S2.stamps.push(T.key);
@@ -249,7 +253,20 @@
     EG.sayPrefetch([t.ja], "ja");
     EG.sayPrefetch([t.en], "en");
     if (!done) EG.sayPrefetch(["好きなスタンプを、選んでね。", "今日の、日にちを、押してね。"], "ja");
-    if (first) EG.wait(400).then(async () => { await sayToday(); if (!pick && !load().stamps.includes(T.key)) ja("好きなスタンプを、選んでね。"); });
+    const stampHint = () => { if (!pick && !load().stamps.includes(T.key)) ja("好きなスタンプを、選んでね。"); };
+    if (first) EG.wait(400).then(async () => {
+      if (!(await EG.audioReady())) { // まだ さわっていない：ボタン いがいの ところに さわったら 読む
+        introPending = true;
+        const any = (e) => {
+          if (e.target.closest("button, .cal .d, a")) return;
+          document.removeEventListener("pointerdown", any, true);
+          if (introPending) setTimeout(() => intro().then(stampHint), 50);
+        };
+        document.addEventListener("pointerdown", any, true);
+        return;
+      }
+      await sayToday(); stampHint();
+    });
   }
 
   // ---------- ② あそびを えらぶ ----------

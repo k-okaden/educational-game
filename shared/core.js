@@ -341,17 +341,24 @@
       let timedOut = false;
       const timer = setTimeout(() => { timedOut = true; if (ctl) ctl.abort(); }, 6000);
       const t0 = Date.now();
+      const go = () => fetch(`https://${encodeURIComponent(c.region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+        method: "POST", signal: ctl ? ctl.signal : undefined,
+        headers: { "Ocp-Apim-Subscription-Key": c.key, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3" },
+        body: ssml,
+      });
       let res;
       try {
-        res = await fetch(`https://${encodeURIComponent(c.region)}.tts.speech.microsoft.com/cognitiveservices/v1`, {
-          method: "POST", signal: ctl ? ctl.signal : undefined,
-          headers: { "Ocp-Apim-Subscription-Key": c.key, "Content-Type": "application/ssml+xml", "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3" },
-          body: ssml,
-        });
+        try { res = await go(); }
+        catch (e) { // つながらなかった：時間が のこっていれば 1回だけ やりなおす（#70）
+          if (timedOut || navigator.onLine === false || Date.now() - t0 > 4500) throw e;
+          await new Promise((r) => setTimeout(r, 300));
+          res = await go();
+          EG.ttsLog.add({ why: "1回目は つながらず、やりなおして読めた（" + String(e && e.message || e).slice(0, 40) + "）", code: "retry-ok", ms: Date.now() - t0, lang, text });
+        }
       } catch (e) {
         if (timedOut) throw ttsErr("Azure の返事が6秒以内に来ませんでした（時間切れ）", "timeout");
         if (navigator.onLine === false) throw ttsErr("オフラインです", "offline");
-        throw ttsErr("Azure に接続できませんでした（リージョン名・ネット接続を確認してください）", "network");
+        throw ttsErr("Azure に接続できませんでした（2回ためした。ブラウザ：" + String(e && e.message || e).slice(0, 40) + "）", "network");
       } finally { clearTimeout(timer); }
       if (!res.ok) {
         const m = { 400: "声の名前か文が正しくありません", 401: "キーが違います", 403: "キーが使えません（無効・期限切れ）", 404: "リージョン名が違います", 429: "Azure に断られました（1分20回の制限か、Azure 側の混雑。しばらくすると戻ります）" }[res.status];
@@ -402,7 +409,12 @@
       if (my !== ttsToken) return; // あとから別の読み上げが始まった
       const ac = audio();
       if (!ac) throw ttsErr("音を出せません", "audio");
-      if (ac.state !== "running") EG.ttsLog.add({ why: "音を出すしくみが止まっていた（" + ac.state + "）。無音になったかもしれない", code: "ctx-" + ac.state, lang, text });
+      if (!(await EG.audioReady())) {
+        // まだ画面に さわっていないので 音が出せない（iPad はページを開くたびに こうなる）：さいしょの タッチまで まって読む（#70）
+        const ok = await waitTouch(my);
+        if (!ok) { EG.ttsLog.add({ why: "画面に さわる前だったので 音が出せず、読まなかった（あとから 別の読み上げ）", code: "ctx-skip", lang, text }); return; }
+      }
+      if (my !== ttsToken) return;
       await new Promise((resolve) => {
         const src = ac.createBufferSource();
         src.buffer = ab; src.connect(ac.destination);
@@ -568,12 +580,37 @@
       }
     }
   };
-  // iOS は最初のタップで AudioContext を起こす必要がある
-  // iOS は最初のタップで読み上げも起こしておく（無音の発話）
-  window.addEventListener("pointerdown", () => {
-    audio();
-    if (hasSpeech) { try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch { /* noop */ } }
-  }, { once: true });
+  // iOS は ページを開くたびに、最初のタップで AudioContext を起こす必要がある（#70）
+  // 読み上げも起こしておく（無音の発話）
+  const touchWaiters = [];
+  let speechWoken = false;
+  const unlock = () => {
+    const c = audio();
+    if (hasSpeech && !speechWoken) { speechWoken = true; try { const u = new SpeechSynthesisUtterance(" "); u.volume = 0; speechSynthesis.speak(u); } catch { /* noop */ } }
+    if (c && c.state === "running") fireTouch();
+    else if (c) c.resume().then(fireTouch, () => {});
+  };
+  function fireTouch() {
+    if (!ctx || ctx.state !== "running") return;
+    ["pointerdown", "touchend", "click", "keydown"].forEach((t) => window.removeEventListener(t, unlock, true));
+    touchWaiters.splice(0).forEach((f) => f());
+  }
+  ["pointerdown", "touchend", "click", "keydown"].forEach((t) => window.addEventListener(t, unlock, true));
+  /** 音を出せる状態か（まだ画面に さわっていない iPad では false） */
+  EG.audioReady = async () => {
+    const c = audio();
+    if (!c) return false;
+    if (c.state === "running") return true;
+    await Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 250))]);
+    return c.state === "running";
+  };
+  /** 最初のタッチまで まつ。その間に 別の読み上げが始まったら false（タッチした ボタンの声を さきに） */
+  function waitTouch(my) {
+    return new Promise((resolve) => {
+      const give = setTimeout(() => resolve(false), 60000);
+      touchWaiters.push(() => setTimeout(() => { clearTimeout(give); resolve(my === ttsToken); }, 400));
+    });
+  }
 
   // ---------- データ（モード・こども・ほし・セーブ） ----------
   // ゲーム側は EG.stars / EG.save だけ使えばよい。ゲスト（端末内）かクラウドかは気にしなくてよい。
