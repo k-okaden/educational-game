@@ -523,15 +523,18 @@ const $ = s => document.querySelector(s);
 const GAME_ID = 'hiragana-fishing';
 const kid = EG.profiles.current();
 if (!EG.mode.get() || !kid) { location.replace('../../index.html'); return; }
+const ALL_ROWS = ROWS.map((_, i) => i); // はじめは ぜんぶの もじ（#71）
 function freshState(s) {
   s = s || {};
   return {
     caught: s.caught || {},
     progress: s.progress || {},
     mode: ['trace', 'look', 'listen'].includes(s.mode) ? s.mode : 'trace',
-    rows: Array.isArray(s.rows) && s.rows.length ? s.rows.slice() : [0, 1, 2],
+    rows: Array.isArray(s.rows) && s.rows.length ? s.rows.slice() : ALL_ROWS.slice(),
     daku: !!s.daku,
     pen: !!s.pen,
+    num: !!s.num,
+    all: !!s.all,
   };
 }
 /** 端末ごとの記録をまぜる：つった数は多い方、★はどれかで取れていれば★、モード・行は あたらしい方 */
@@ -549,6 +552,8 @@ function mergeStates(entries) {
   return out;
 }
 const state = freshState(mergeStates(EG.save.all(GAME_ID)));
+// はじめは ぜんぶの もじを だす（#71）：いまの こどもも 1かいだけ ぜんぶに する（あとで もじひょうで へらせる）
+if (!state.all) { state.rows = ALL_ROWS.slice(); state.all = state.daku = state.num = state.pen = true; save(); }
 // 濁音を足したとき（#54）：じんべえざめ に会えるよう「ざ」の ぎょうを 1かいだけ うみに だす
 if (!state.daku) { if (!state.rows.includes(ZA_ROW)) state.rows.push(ZA_ROW); state.daku = true; save(); }
 // ペンギンも 出るように（#57）：「ぱ」の ぎょう（ぺんぎん）を 1かいだけ うみに だす
