@@ -15,10 +15,6 @@ credits = json.load(open(P('data/credits.json'))) if os.path.exists(P('data/cred
 skip = set(json.load(open(P('data/skip_images.json')))) if os.path.exists(P('data/skip_images.json')) else set()
 
 os.makedirs(P('img'), exist_ok=True)
-# イラスト（オリジナル、educational-game #55）：illust/<id>.svg があれば それを メインの えに する
-for c in creatures:
-    if os.path.exists(P('illust', c['id'] + '.svg')): c['illust'] = 'illust/' + c['id'] + '.svg'
-    else: c.pop('illust', None)
 # 写真は Wikimedia（data/credits.json → img/<id>.jpg）と Pixabay（data/credits_px.json → img/<id>-px.jpg）の2まいまで（#62）。
 # ふだんは Wikimedia が メイン。data/photo_main.json の px に ある生き物は Pixabay が メイン。
 credits_px = json.load(open(P('data/credits_px.json'))) if os.path.exists(P('data/credits_px.json')) else {}
@@ -63,9 +59,6 @@ lines = ['# クレジット / Credits', '',
          '## フォント / Font', '',
          '`fonts/KleeOne-*-kana.woff2` は Klee One（Copyright 2020 The Klee Project Authors）のひらがな・カタカナ・記号の部分だけを取り出したものです。',
          '[SIL Open Font License 1.1](fonts/OFL.txt)。', '',
-         '## イラスト / Illustrations', '',
-         '`illust/*.svg` は あそびのひろば のオリジナルのイラストです。プログラムと同じ MIT ライセンスです。',
-         'The SVG illustrations in `illust/` are original artwork made for this project (MIT, same as the code).', '',
          '## 写真 / Photos (Wikimedia Commons・Pixabay)', '',
          'Pixabay の写真は [Pixabay License](https://pixabay.com/service/license-summary/)（無料・作者表示は不要）です。確認できるように投稿者とページを残しています。',
          'Photos from Pixabay are used under the Pixabay License (attribution not required); the uploader and page are listed for reference.', '',

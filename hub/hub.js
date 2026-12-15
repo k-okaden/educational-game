@@ -45,6 +45,8 @@
   function route() {
     stack.length = 0;
     if (!EG.mode.get()) { show("welcome"); return; }
+    const cur = EG.profiles.current();
+    if (cur && EG.promise.needed(cur.id)) EG.profiles.unselect(); // 前に選んだ子のまま 日がたった → 選びなおして やくそく から（#32）
     if (!EG.profiles.current()) {
       if (!EG.profiles.list().length) { show("newkid"); enter("newkid"); return; }
       show("who"); enter("who"); return;

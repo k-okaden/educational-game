@@ -13,11 +13,6 @@ KanjiVG — Copyright (C) Ulrich Apel — https://kanjivg.tagaini.net — [CC BY
 `fonts/KleeOne-*-kana.woff2` は Klee One（Copyright 2020 The Klee Project Authors）のひらがな・カタカナ・記号の部分だけを取り出したものです。
 [SIL Open Font License 1.1](fonts/OFL.txt)。
 
-## イラスト / Illustrations
-
-`illust/*.svg` は あそびのひろば のオリジナルのイラストです。プログラムと同じ MIT ライセンスです。
-The SVG illustrations in `illust/` are original artwork made for this project (MIT, same as the code).
-
 ## 写真 / Photos (Wikimedia Commons・Pixabay)
 
 Pixabay の写真は [Pixabay License](https://pixabay.com/service/license-summary/)（無料・作者表示は不要）です。確認できるように投稿者とページを残しています。

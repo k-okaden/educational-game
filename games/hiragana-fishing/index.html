@@ -234,32 +234,22 @@ a { color: var(--shark); }
 .dt-photo { width: 100%; aspect-ratio: 4 / 3; border-radius: 18px; overflow: hidden; background: #dfeef2; display: grid; place-items: center; }
 .dt-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .dt-photo .emo { font-size: 110px; }
-/* イラスト（#55）：まわりを きらずに ぜんぶ見せる。しゃしんは「📷 ほんもの」で きりかえ */
-.dt-photo.art, .zk .ph:has(.illust), .catch-photo:has(.illust) { background: radial-gradient(circle at 50% 45%, #f2fbff, #cfe8f1); }
-.dt-photo img.illust, .zk .ph img.illust, #catchPhoto img.illust { object-fit: contain; padding: 4%; box-sizing: border-box; }
 .dt-real { margin-top: 8px; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 14px; background: #e7f0f3; padding: 6px 14px 6px 6px; min-height: 64px; font-size: 18px; font-weight: 900; color: var(--sea-deep); }
 .dt-real img { width: 72px; height: 54px; object-fit: cover; border-radius: 10px; display: block; }
-.dt-real img.illust { object-fit: contain; background: #f2fbff; padding: 2px; }
 #chartTabs button { font-size: 22px; padding: 10px 22px; min-height: 60px; }
 .dt-photo { position: relative; }
 .dt-photo.second { aspect-ratio: 16 / 9; margin-top: 10px; }
-.dt-art { position: absolute; right: 8px; bottom: 8px; width: 64px; height: 64px; border: 0; border-radius: 50%; background: rgba(255,255,255,.85); font-size: 30px; line-height: 1; display: grid; place-items: center; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
 .dt-photo.car { display: block; }
 .car-track { display: flex; width: 100%; height: 100%; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
 .car-track::-webkit-scrollbar { display: none; }
 .car-slide { flex: 0 0 100%; height: 100%; scroll-snap-align: center; }
 .car-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.car-slide.art { background: radial-gradient(circle at 50% 45%, #f2fbff, #cfe8f1); }
-.car-slide.art img { object-fit: contain; padding: 4%; box-sizing: border-box; }
 .car-btn { position: absolute; top: 50%; transform: translateY(-50%); width: 56px; height: 88px; border: 0; border-radius: 14px; background: rgba(255,255,255,.7); font-size: 40px; font-weight: 900; color: var(--sea-deep); line-height: 1; }
 .car-btn.prev { left: 6px; } .car-btn.next { right: 6px; }
 .car-dots { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
 .car-dots button { width: 44px; height: 44px; border: 0; background: none; padding: 0; display: grid; place-items: center; font-size: 18px; }
 .car-dots button::before { content: ''; width: 14px; height: 14px; border-radius: 50%; background: #c9dbe1; }
-.car-dots button:not(:empty)::before { display: none; }
-.car-dots button:not(:empty) { opacity: .45; }
 .car-dots button.on::before { background: var(--sea-deep); }
-.car-dots button.on:not(:empty) { opacity: 1; }
 .dt-credit { font-size: 10px; color: var(--muted); opacity: .6; margin-top: 6px; line-height: 1.4; user-select: text; -webkit-user-select: text; overflow-wrap: anywhere; }
 .dt-name { font-family: var(--font-char); font-weight: 600; font-size: 44px; line-height: 1.15; margin: 0; }
 .dt-name b { font-size: 1.25em; }
@@ -1333,9 +1323,8 @@ async function success() {
 /* ================= catch ================= */
 const catchOv = $('#catch');
 let catchFish = null;
-/** えは しゃしんが メイン（#57）。art のとき・しゃしんが ないときは イラスト（オリジナル、#55）、それもなければ えもじ */
-function photoHTML(c, cls = 'emo', art = false) {
-  if (c.illust && (art || !c.img)) return `<img class="illust" src="${c.illust}" alt="${c.name}の え" loading="lazy">`;
+/** えは しゃしん。しゃしんが ない生き物は えもじ */
+function photoHTML(c, cls = 'emo') {
   return c.img ? `<img src="${c.img}" alt="${c.name}の しゃしん" loading="lazy">` : `<span class="${cls}"${c.filter ? ` style="filter:${c.filter}"` : ''}>${c.emoji}</span>`;
 }
 function nameHTML(c) { return `<b>${c.name[0]}</b>${c.name.slice(1)}`; }
@@ -1442,32 +1431,24 @@ function renderZukanList() {
   document.querySelectorAll('#zkChips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === zkFilter)));
 }
 let detailInner = null, detailId = null;
-// ずかんの しゃしん（#62 #63）：Wikimedia・Pixabay の2まいまで と イラスト。
-// よこむき（はばに よゆうが ある）：2まいを たてに ならべて そのまま見せる。イラストは 1まいめの すみの 🎨 で いれかえ。
+// ずかんの しゃしん（#62 #63）：Wikimedia・Pixabay の2まいまで。
+// よこむき（はばに よゆうが ある）：2まいを たてに ならべて そのまま見せる。
 // たてむき など：1まいずつ。よこに すべらせるか ‹ › で きりかえ、下の ・ で いまの まいすう。
 const wideDetail = () => innerWidth > innerHeight && innerWidth >= 900;
 function photoBlockHTML(c, cr) {
-  const img = (src, art) => `<img${art ? ' class="illust"' : ''} src="${src}" alt="${c.name}の ${art ? 'え' : 'しゃしん'}">`;
-  if (!cr.length) return `<div class="dt-photo${c.illust ? ' art' : ''}" data-say="name">${photoHTML(c)}</div>`;
+  const img = (src) => `<img src="${src}" alt="${c.name}の しゃしん">`;
+  if (!cr.length) return `<div class="dt-photo" data-say="name">${photoHTML(c)}</div>`;
   if (wideDetail() && cr.length > 1) return `
-    <div class="dt-photo" data-say="name" id="dtMain">${img(cr[0].img)}${c.illust ? `<button class="dt-art" id="dtArt" aria-label="イラスト">🎨</button>` : ''}</div>
+    <div class="dt-photo" data-say="name" >${img(cr[0].img)}</div>
     <div class="dt-photo second" data-say="name">${img(cr[1].img)}</div>`;
   const slides = cr.map(x => img(x.img));
-  if (c.illust) slides.push(img(c.illust, true));
   if (slides.length === 1) return `<div class="dt-photo" data-say="name">${slides[0]}</div>`;
   return `
-    <div class="dt-photo car" data-say="name"><div class="car-track" id="carTrack">${slides.map((x, i) => `<div class="car-slide${i === cr.length ? ' art' : ''}">${x}</div>`).join('')}</div>
+    <div class="dt-photo car" data-say="name"><div class="car-track" id="carTrack">${slides.map((x) => `<div class="car-slide">${x}</div>`).join('')}</div>
       <button class="car-btn prev" data-d="-1" aria-label="まえ">‹</button><button class="car-btn next" data-d="1" aria-label="つぎ">›</button></div>
-    <div class="car-dots" id="carDots">${slides.map((_, i) => `<button data-i="${i}" aria-label="${i + 1}まいめ"${i ? '' : ' class="on"'}>${i === cr.length ? '🎨' : ''}</button>`).join('')}</div>`;
+    <div class="car-dots" id="carDots">${slides.map((_, i) => `<button data-i="${i}" aria-label="${i + 1}まいめ"${i ? '' : ' class="on"'}></button>`).join('')}</div>`;
 }
 function wirePhotos(box, c) {
-  const art = box.querySelector('#dtArt');
-  if (art) art.addEventListener('click', e => {
-    e.stopPropagation(); sfx.tap();
-    const main = box.querySelector('#dtMain'), on = main.classList.toggle('art'), src = on ? c.illust : CREDITS[c.id][0].img;
-    main.querySelector('img').outerHTML = `<img${on ? ' class="illust"' : ''} src="${src}" alt="">`;
-    art.textContent = on ? '📷' : '🎨';
-  });
   const track = box.querySelector('#carTrack');
   if (!track) return;
   const dots = [...box.querySelectorAll('#carDots button')], n = dots.length;

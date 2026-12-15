@@ -901,9 +901,9 @@
   window.addEventListener("pointerdown", () => {
     const pid = curId();
     if (!pid) return;
-    if (EG.promise.needed(pid) && !EG.isHub && EG.settings.promise.on) {
-      EG.profiles.unselect();
-      location.href = EG.ROOT + "index.html";
+    if (EG.promise.needed(pid)) {
+      // やくそくが まだの子の タップは 記録しない（トップで さわっただけで やくそくが 消えていた、#32）
+      if (!EG.isHub) { EG.profiles.unselect(); location.href = EG.ROOT + "index.html"; }
       return;
     }
     if (Date.now() - lastTouchSave > 30000) { lastTouchSave = Date.now(); EG.promise.touch(pid); }

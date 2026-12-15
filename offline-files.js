@@ -16,12 +16,6 @@ self.EG_OFFLINE_FILES = [
 "games/gohan-monster/style.css",
 "games/hiragana-fishing/fonts/KleeOne-Regular-kana.woff2",
 "games/hiragana-fishing/fonts/KleeOne-SemiBold-kana.woff2",
-"games/hiragana-fishing/illust/daiouika.svg",
-"games/hiragana-fishing/illust/gomafuazarashi.svg",
-"games/hiragana-fishing/illust/hoojirozame.svg",
-"games/hiragana-fishing/illust/jinbeezame.svg",
-"games/hiragana-fishing/illust/kakurekumanomi.svg",
-"games/hiragana-fishing/illust/pengin.svg",
 "games/hiragana-fishing/img/aderiipengin-px.jpg",
 "games/hiragana-fishing/img/aderiipengin.jpg",
 "games/hiragana-fishing/img/aji.jpg",
@@ -167,4 +161,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 9467865;
+self.EG_OFFLINE_BYTES = 9455483;
