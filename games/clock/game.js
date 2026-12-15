@@ -32,12 +32,32 @@
     return `${cap(word(h))} ${m < 10 ? "oh " + word(m) : word(m)}`;
   };
   const digital = (T) => `<b>${hourOf(T)}</b>:<i>${String(minOf(T)).padStart(2, "0")}</i>`;
-  // 1にちの じかん（はじめは きまった 絵。あとで おうちの よていに あわせられるように する）
-  const LIFE = {
-    1: ["😴", "おひるね"], 2: ["🛝", "こうえん"], 3: ["🍰", "おやつ"], 4: ["🖍️", "おえかき"], 5: ["🏠", "おかえり"], 6: ["🍛", "ばんごはん"],
-    7: ["🛁", "おふろ"], 8: ["🌙", "ねる"], 9: ["🎒", "おでかけ"], 10: ["🧸", "あそぶ"], 11: ["📚", "えほん"], 12: ["🍙", "おひるごはん"],
-  };
-  const LIFE_JA = { 1: "お昼寝", 2: "公園", 3: "おやつ", 4: "お絵かき", 5: "おかえり", 6: "晩ごはん", 7: "お風呂", 8: "寝る", 9: "お出かけ", 10: "遊ぶ", 11: "絵本", 12: "お昼ごはん" };
+  // 1にちの じかん（じゆうに あそぶ、24じかん。あさ・ひる・よる で わける）：[えもじ, がめんの ことば, よみあげ]
+  const SLEEP = ["😴", "ねてる", "まだ、寝てる時間だね。"];
+  const PLAY = ["🧸", "あそぶ", "遊ぶ時間だね！"];
+  const LIFE24 = [
+    SLEEP, SLEEP, SLEEP, SLEEP, SLEEP, SLEEP, SLEEP,
+    ["☀️", "おきる", "起きる時間だね！"], // 7
+    ["🎒", "ほいくえんに いく", "保育園に、行く時間だね！"],
+    PLAY,
+    ["🛝", "おそとで あそぶ", "お外で、遊ぶ時間だね！"],
+    ["📚", "えほん", "絵本の、時間だね！"],
+    ["🍙", "おひるごはん", "お昼ごはんの、時間だね！"], // 12
+    ["💤", "おひるね", "お昼寝の、時間だね！"],
+    ["💤", "おひるね", "お昼寝の、時間だね！"],
+    ["🍰", "おやつ", "おやつの、時間だね！"], // 15
+    ["🖍️", "おえかき", "お絵かきの、時間だね！"],
+    PLAY,
+    ["🏠", "おうちに かえる", "保育園から、帰る時間だね！"], // 18
+    ["🍛", "よるごはん", "夜ごはんの、時間だね！"],
+    ["🛁", "おふろ", "お風呂の、時間だね！"],
+    ["🌙", "ねる", "寝る時間だね！"], // 21
+    SLEEP, SLEEP,
+  ];
+  const day = (T) => ((Math.round(T) % 1440) + 1440) % 1440;
+  const h24 = (T) => Math.floor(day(T) / 60);
+  /** あさ（4〜11じ）・ひる（12〜17じ）・よる（18〜3じ） */
+  const period = (T) => { const h = h24(T); return h >= 4 && h < 12 ? ["☀️", "あさ", "朝", "in the morning"] : h >= 12 && h < 18 ? ["🌤️", "ひる", "昼", "in the afternoon"] : ["🌙", "よる", "夜", "at night"]; };
 
   // ---- とけいの 絵（SVG） ----
   const C = 260, R = 250, CAKE = "#ffd6e3", CAKE_EDGE = "#f7a8c2";
@@ -212,7 +232,7 @@
         const hD = ((st.T / 60) % 12 + 12) % 12 * 30, mD = ((st.T % 60) + 60) % 60 * 6;
         h = Math.abs(diff(deg, hD)) < Math.abs(diff(deg, mD)) && dist < 190 ? "short" : "long";
       }
-      drag = h; lastDeg = deg; moved = false;
+      drag = h; lastDeg = deg; moved = false; st.turn = 0;
       try { svg.setPointerCapture(e.pointerId); } catch { /* noop */ }
       e.preventDefault();
     });
@@ -223,7 +243,7 @@
       if (Math.abs(d) < 0.5) return;
       moved = true;
       if (drag === "long") st.T += d / 6; // ながい はりを まわすと みじかい はりも いっしょに うごく
-      else st.hourDeg = deg;
+      else { st.hourDeg = deg; st.turn += d; } // みじかい はりを まわした りょう（12を こえても わかるように）
       lastDeg = deg;
       paint();
       onMove && onMove(st);
@@ -235,7 +255,10 @@
       if (was === "short") { // みじかい はり：ちかい 数字に すいつく（ふんは そのまま）
         const m = minOf(st.T);
         let h = Math.round((st.hourDeg - m * 0.5) / 30); h = ((h % 12) + 12) % 12;
-        st.T = h * 60 + m; st.hourDeg = null;
+        // まわした りょう（30ど＝1じかん）に いちばん ちかい じこくに する → 12を こえて まわすと あさ・よる が かわる
+        const aim = st.T + st.turn * 2, base = h * 60 + m; let best = base;
+        for (let k = -4; k <= 4; k++) { const c = base + k * 720; if (Math.abs(c - aim) < Math.abs(best - aim)) best = c; }
+        st.T = best; st.hourDeg = null;
       }
       paint();
       onRelease && onRelease(st, was);
@@ -249,25 +272,25 @@
 
   // ---------- ① じゆうに あそぶ ----------
   function free() {
-    let T = 3 * 60;
+    let T = 7 * 60; // あさ 7じ（おきる）から
     const f = frame("はりを うごかしてね", () => readOut(T), { stickers: false });
     f.box.classList.add("free");
     const showInfo = (T) => {
-      const [em, lb] = LIFE[hourOf(T)];
-      f.info.innerHTML = `<div class="dig">${digital(T)}</div><div class="kn">${kana(T)}</div><div class="life"><span class="lem">${em}</span><span class="llb">${lb}</span></div>`;
+      const [em, lb] = LIFE24[h24(T)], [pe, pk] = period(T);
+      f.info.innerHTML = `<div class="dig">${digital(T)}</div><div class="pd">${pe} ${pk}</div><div class="kn">${kana(T)}</div><div class="life"><span class="lem">${em}</span><span class="llb">${lb}</span></div>`;
     };
     async function readOut(T) {
-      const h = hourOf(T), m = minOf(T);
-      if (m === 0) { await ja(`${jaSay(T)}。${LIFE_JA[h]}の、時間だね！`); }
-      else await ja(jaSay(T) + "。");
-      await en(enSay(T) + ".");
+      const m = minOf(T), [, , pj, pen] = period(T);
+      if (m === 0) await ja(`${pj}の、${jaSay(T)}。${LIFE24[h24(T)][2]}`);
+      else await ja(`${pj}の、${jaSay(T)}。`);
+      await en(`${enSay(T)} ${pen}.`);
     }
     const d = dial(f.cp, T, {
       which: "both", draw: { cake: true },
-      onMove: (st) => { const s = norm(Math.round(st.T)); if (st.hourDeg === null) showInfo(s); },
+      onMove: (st) => { if (st.hourDeg === null) showInfo(st.T); },
       onRelease: (st) => {
         st.set(Math.round(st.T / 5) * 5); // ながい はりは 5ふん ごとに すいつく
-        T = norm(st.T);
+        T = day(st.T); st.T = T;
         showInfo(T);
         const lem = f.info.querySelector(".life"); if (lem) lem.classList.add("pop");
         EG.sfx.pop(hourOf(T));

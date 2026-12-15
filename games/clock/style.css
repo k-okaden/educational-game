@@ -47,10 +47,14 @@ svg.ck .glow { animation: ck-glow 1s ease-in-out infinite; transform-box: fill-b
 .dig b { color: #e5484d; } .dig i { font-style: normal; color: #3b82f6; }
 .dig.dim { opacity: .5; }
 .info .kn { font-size: 40px; font-weight: 900; }
+.info .pd { font-size: 30px; font-weight: 900; background: #eef4ff; border-radius: 999px; padding: 4px 22px; white-space: nowrap; }
+.info .kn { white-space: nowrap; }
 .life { display: flex; align-items: center; gap: 14px; background: #fff7e0; border-radius: 22px; padding: 8px 22px; }
 .life .lem { font-size: 72px; line-height: 1; }
 .life .llb { font-size: 34px; font-weight: 900; }
 .life.pop { animation: eg-bump .5s; }
+.life { max-width: 100%; box-sizing: border-box; }
+.life .llb { word-break: keep-all; font-size: 30px; }
 .stickers { flex: none; height: 104px; display: flex; align-items: center; justify-content: space-around; padding: 0 12px; }
 .stickers span { font-size: 58px; line-height: 1; color: #d9cbbf; }
 .stickers span.new { animation: ck-stick .6s cubic-bezier(.3, 1.6, .5, 1); }
