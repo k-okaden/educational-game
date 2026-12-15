@@ -5,6 +5,9 @@ self.EG_OFFLINE_FILES = [
 "games/calendar/game.js",
 "games/calendar/index.html",
 "games/calendar/style.css",
+"games/clock/game.js",
+"games/clock/index.html",
+"games/clock/style.css",
 "games/counting/game.js",
 "games/counting/index.html",
 "games/gohan-monster/game.js",
@@ -164,4 +167,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 9424501;
+self.EG_OFFLINE_BYTES = 9467865;

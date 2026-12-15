@@ -77,6 +77,16 @@ window.EG_GAMES = [
     tags: ["かず", "けいさん"],
   },
   {
+    id: "clock",
+    title: "とけい",
+    sub: "なんじ？ What time?",
+    emoji: "🕰️",
+    color: "#ff6fa5",
+    href: "games/clock/index.html",
+    category: "sansu",
+    tags: ["とけい", "えいご"],
+  },
+  {
     id: "hiragana-fishing",
     title: "ひらがなつり",
     sub: "かいて つろう",

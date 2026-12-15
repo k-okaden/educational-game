@@ -1,0 +1,89 @@
+/* とけい（#72）
+ * 画面ごとに決まった大きさ（.dz）で作り、EG.fit で画面に合わせて拡大・縮小する（スクロールしない）。
+ * 横向き 980×600、縦向き 700×920。
+ */
+.ck-fit { flex: 1; min-height: 0; }
+.dz { width: 980px; height: 600px; display: flex; gap: 22px; position: relative; }
+.dz.col { flex-direction: column; gap: 14px; }
+@media (max-aspect-ratio: 5/4) { .dz { width: 700px; height: 920px; flex-direction: column; } }
+.pnl { background: var(--card); border-radius: 28px; box-shadow: var(--shadow); }
+
+/* ---- とけいの はじめ ---- */
+.medals { flex: none; align-self: flex-end; background: #fff3b0; border-radius: 22px; padding: 6px 22px; font-size: 30px; font-weight: 900; box-shadow: var(--shadow); }
+.medals.zero { opacity: .45; }
+.menu5 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 22px; }
+.mcard { grid-column: span 2; border-radius: 32px; box-shadow: var(--shadow); color: #fff; background: var(--mc); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center; padding: 10px; }
+.mcard:nth-child(n+4) { grid-column: span 3; }
+.mcard:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(59, 47, 42, .15); }
+.mcard .em { font-size: 80px; line-height: 1; }
+.mcard .t { display: block; font-size: 30px; font-weight: 900; text-shadow: 0 3px 0 rgba(0, 0, 0, .15); white-space: nowrap; }
+.mcard .s { display: block; font-size: 19px; font-weight: 700; opacity: .95; margin-top: 4px; }
+@media (max-aspect-ratio: 5/4) {
+  .menu5 { grid-template-columns: 1fr; grid-template-rows: repeat(5, minmax(0, 1fr)); gap: 14px; }
+  .mcard, .mcard:nth-child(n+4) { grid-column: span 1; flex-direction: row; gap: 24px; justify-content: flex-start; padding: 10px 36px; text-align: left; }
+  .mcard .em { font-size: 70px; }
+  .mcard .t { font-size: 34px; }
+  .mcard .s { font-size: 22px; }
+}
+
+/* ---- あそび ---- */
+.cpnl { flex: none; width: 600px; height: 600px; display: flex; align-items: center; justify-content: center; position: relative; }
+@media (max-aspect-ratio: 5/4) { .cpnl { width: 700px; height: 600px; } }
+svg.ck.big { width: 572px; height: 572px; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+svg.ck .glow { animation: ck-glow 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ck-glow { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+.bird { position: absolute; right: 14px; top: 6px; font-size: 64px; line-height: 1; pointer-events: none; }
+.bird.hop { animation: ck-hop .8s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes ck-hop { 0%, 100% { transform: none; } 30% { transform: translateY(-50px) rotate(-12deg) scale(1.2); } 60% { transform: translateY(0) rotate(8deg); } }
+
+.side { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 16px; }
+.qbar { flex: none; min-height: 110px; padding: 8px 16px 8px 10px; display: flex; align-items: center; gap: 12px; font-size: 32px; font-weight: 900; }
+.qbar .qt { flex: 1; text-align: center; line-height: 1.3; }
+.qbar .hr { color: #e5484d; font-size: 1.25em; }
+.say-btn { flex: none; width: 88px; height: 88px; border-radius: 50%; background: #eef4ff; font-size: 40px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.info { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 14px; text-align: center; }
+.info .tip { font-size: 24px; font-weight: 700; color: var(--ink-soft); line-height: 1.5; }
+.dig { font-size: 64px; font-weight: 900; background: #f6f1ec; border-radius: 22px; padding: 4px 26px; letter-spacing: 2px; line-height: 1.2; }
+.dig b { color: #e5484d; } .dig i { font-style: normal; color: #3b82f6; }
+.dig.dim { opacity: .5; }
+.info .kn { font-size: 40px; font-weight: 900; }
+.life { display: flex; align-items: center; gap: 14px; background: #fff7e0; border-radius: 22px; padding: 8px 22px; }
+.life .lem { font-size: 72px; line-height: 1; }
+.life .llb { font-size: 34px; font-weight: 900; }
+.life.pop { animation: eg-bump .5s; }
+.stickers { flex: none; height: 104px; display: flex; align-items: center; justify-content: space-around; padding: 0 12px; }
+.stickers span { font-size: 58px; line-height: 1; color: #d9cbbf; }
+.stickers span.new { animation: ck-stick .6s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes ck-stick { from { transform: scale(2.6) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
+.dz.free .info { gap: 18px; }
+@media (max-aspect-ratio: 5/4) {
+  .side { flex-direction: column; }
+  .qbar { min-height: 100px; font-size: 34px; }
+  .info { flex-direction: row; flex-wrap: wrap; gap: 14px 24px; }
+  .info .tip { font-size: 22px; }
+  .dig { font-size: 52px; }
+  .life .lem { font-size: 56px; }
+  .stickers { height: 80px; }
+  .stickers span { font-size: 50px; }
+}
+
+/* えらぶ あそび（はんぶん・どの とけい？）：上に もんだい、まんなかに こたえを 3つ、下に シール */
+.dz.pick { flex-direction: column; gap: 16px; }
+.dz.pick .side { display: contents; }
+.dz.pick .qbar { order: 1; }
+.dz.pick .cpnl { order: 2; flex: 1; min-height: 0; width: auto; height: auto; padding: 18px; }
+.dz.pick .info { display: none; }
+.dz.pick .stickers { order: 3; }
+.ans { flex: 1; min-width: 0; height: 100%; display: grid; gap: 18px; }
+.ans.n3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.dz.pick .cpnl .bird { top: -8px; }
+.ans .eg-btn { min-width: 0; min-height: 88px; width: 100%; height: 100%; padding: 10px; display: flex; align-items: center; justify-content: center; }
+.ans .eg-btn svg { width: 100%; height: 100%; max-height: 100%; pointer-events: none; }
+.ans .eg-btn.good { background: #eafff2; outline: 8px solid var(--good); outline-offset: -8px; color: inherit; }
+.ans .eg-btn.bad { background: #f3eee9; }
+@media (max-aspect-ratio: 5/4) {
+  /* たて：2つ ＋ 1つ（まんなか）で おおきく */
+  .ans.n3 { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); }
+  .ans.n3 .eg-btn { grid-column: span 2; }
+  .ans.n3 .eg-btn:nth-child(3) { grid-column: 2 / span 2; }
+}
