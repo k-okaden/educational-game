@@ -1,0 +1,74 @@
+/* おりがみ（#74）
+ * 画面ごとに決まった大きさ（.dz）で作り、EG.fit で画面に合わせて拡大・縮小する（スクロールしない）。
+ * 横向き 980×600、縦向き 700×920。
+ */
+.og-fit { flex: 1; min-height: 0; }
+.dz { width: 980px; height: 600px; display: flex; gap: 22px; position: relative; }
+.dz.col { flex-direction: column; gap: 16px; }
+@media (max-aspect-ratio: 5/4) { .dz { width: 700px; height: 920px; flex-direction: column; } }
+.pnl { background: var(--card); border-radius: 28px; box-shadow: var(--shadow); }
+.og-svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* ---- さくひんを えらぶ ---- */
+.og-top { flex: none; display: flex; align-items: center; gap: 16px; }
+.og-hello { flex: 1; font-size: 26px; font-weight: 900; color: var(--ink-soft); }
+.og-count { flex: none; background: #fff3b0; border-radius: 22px; padding: 6px 22px; font-size: 28px; font-weight: 900; box-shadow: var(--shadow); white-space: nowrap; }
+.og-count.zero { opacity: .5; }
+.og-cards { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 20px; }
+.og-card { grid-column: span 2; position: relative; border-radius: 30px; background: var(--card); box-shadow: var(--shadow); border: 6px solid var(--mc); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px; min-height: 0; }
+.og-card:nth-child(n+4) { grid-column: span 3; }
+.og-card:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(59, 47, 42, .15); }
+.og-pic { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+.og-pic { padding: 4px 18px; box-sizing: border-box; }
+.og-name { font-size: 28px; font-weight: 900; white-space: nowrap; }
+.og-lv { font-size: 24px; color: #f2b200; letter-spacing: 2px; }
+.og-lv i { font-style: normal; color: #e6ddd3; }
+.og-made, .og-new { position: absolute; top: 8px; right: 12px; font-size: 30px; line-height: 1; font-weight: 900; }
+.og-made small { font-size: 20px; color: var(--ink-soft); }
+.og-new { font-size: 18px; color: #fff; background: #ff6fa5; border-radius: 999px; padding: 4px 10px; }
+@media (max-aspect-ratio: 5/4) {
+  .og-top { flex-direction: column; align-items: stretch; gap: 10px; }
+  .og-hello { text-align: center; }
+  .og-count { align-self: center; }
+  .og-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); }
+  .og-card, .og-card:nth-child(n+4) { grid-column: span 1; }
+  .og-card:last-child { grid-column: span 2; }
+}
+
+/* ---- おりかた ---- */
+.og-stage { flex: none; width: 600px; height: 600px; position: relative; padding: 26px; box-sizing: border-box; cursor: pointer; }
+@media (max-aspect-ratio: 5/4) { .og-stage { width: 700px; height: 520px; } }
+.og-no { position: absolute; left: 16px; top: 14px; width: 64px; height: 64px; border-radius: 50%; background: #ff7a1a; color: #fff; font-size: 38px; font-weight: 900; display: flex; align-items: center; justify-content: center; line-height: 1; z-index: 1; }
+.og-finger { pointer-events: none; }
+.og-side { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
+.og-say { flex: none; min-height: 120px; padding: 10px 18px 10px 12px; display: flex; align-items: center; gap: 12px; }
+.og-txt { flex: 1; font-size: 27px; font-weight: 900; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.say-btn { flex: none; width: 88px; height: 88px; border-radius: 50%; background: #eef4ff; font-size: 40px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.og-mid { flex: 1; min-height: 0; display: flex; gap: 14px; }
+.og-next { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; padding: 8px 10px 12px; box-sizing: border-box; }
+.og-next .og-lb { flex: none; font-size: 22px; font-weight: 900; color: var(--ink-soft); }
+.og-next .og-svg { flex: 1; min-height: 0; }
+.og-tip { flex: 1; min-width: 0; background: #fff7d6; border-radius: 22px; padding: 12px 16px; font-size: 19px; line-height: 1.5; color: var(--ink-soft); display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.og-tip b { font-size: 17px; color: #b07a00; }
+.og-dots { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; }
+.og-dots span { width: 20px; height: 20px; border-radius: 50%; background: #e6ddd3; }
+.og-dots span.on { background: #ffb06a; }
+.og-dots span.cur { background: #ff7a1a; transform: scale(1.35); }
+.og-dots span.fin { width: auto; height: auto; background: none; font-size: 30px; line-height: 1; }
+.og-nav { flex: none; display: flex; gap: 14px; }
+.og-nav .eg-btn { flex: 1; min-height: 96px; font-size: 32px; }
+.og-nav .og-prev { flex: 0 0 34%; background: #f1ebe5; color: var(--ink); }
+.og-nav .og-prev[disabled] { opacity: .35; }
+.og-nav .og-go { background: #ff7a1a; color: #fff; }
+.og-nav .og-go.done { background: #2ecc71; }
+.og-nav .ic { margin: 0 6px; }
+@media (max-aspect-ratio: 5/4) {
+  .og-mid { min-height: 170px; }
+}
+
+/* ---- できた！ ---- */
+.og-done { align-items: center; justify-content: center; }
+.og-donebox { width: 560px; height: 560px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 20px; box-sizing: border-box; animation: eg-bump .6s; }
+.og-dtitle { font-size: 56px; font-weight: 900; color: #ff7a1a; }
+.og-dpic { flex: 1; min-height: 0; width: 100%; padding: 10px 40px; box-sizing: border-box; }
+.og-dname { font-size: 36px; font-weight: 900; }

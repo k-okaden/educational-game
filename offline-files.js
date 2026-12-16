@@ -143,6 +143,11 @@ self.EG_OFFLINE_FILES = [
 "games/hiragana-fishing/index.html",
 "games/math-blocks/game.js",
 "games/math-blocks/index.html",
+"games/origami/fold.js",
+"games/origami/game.js",
+"games/origami/index.html",
+"games/origami/models.js",
+"games/origami/style.css",
 "games/registry.js",
 "hub/hub.css",
 "hub/hub.js",
@@ -161,4 +166,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 9455483;
+self.EG_OFFLINE_BYTES = 9492011;
