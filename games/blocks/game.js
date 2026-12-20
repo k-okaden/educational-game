@@ -77,8 +77,8 @@
   function parts(add) {
     const map = new Map();
     for (const b of add) {
-      const k = `${Math.min(b.w, b.d)}x${Math.max(b.w, b.d)}-${b.c}`;
-      if (!map.has(k)) map.set(k, { b: { x: 0, y: 0, z: 0, w: Math.max(b.w, b.d), d: Math.min(b.w, b.d), c: b.c }, n: 0 });
+      const k = BK.partKey(b);
+      if (!map.has(k)) map.set(k, { b: BK.sample(b), n: 0 });
       map.get(k).n++;
     }
     return [...map.values()];
@@ -95,7 +95,7 @@
         <div class="pnl bk-say"><button class="say-btn eg-center" aria-label="もういちど きく">🔊</button><div class="bk-txt"></div></div>
         <div class="pnl bk-box"><div class="bk-lb">🧰 つかう ブロック</div><div class="bk-parts">${ps.map((p) => {
           const nm = BK.partName(p.b);
-          return `<div class="bk-part"><span class="bk-ppic">${BK.svg([p.b])}</span><b>×${p.n}</b><span class="bk-pn">${nm[0]}<small>${nm[2]}</small></span></div>`;
+          return `<div class="bk-part"><span class="bk-ppic">${BK.svg([p.b])}</span><b>×${p.n}</b><span class="bk-pn">${nm[0]}${nm[2] ? `<small>${nm[2]}</small>` : ""}</span></div>`;
         }).join("")}</div>${st.tip ? `<div class="bk-tip"><b>おうちの人へ</b> <span></span></div>` : ""}</div>
         <div class="bk-dots">${m.steps.map((_, i) => `<span class="${i < si ? "on" : i === si ? "cur" : ""}"></span>`).join("")}<span class="fin">${m.emoji}</span></div>
         <div class="bk-nav">
@@ -127,7 +127,8 @@
     const prev = BK.rotate(allOf(m, si), rot), add = BK.rotate(m.steps[si].add, rot);
     // まわしても 大きさが かわらないように、作品ぜんたい（＋おちてくる ぶん）で 見える はんいを きめる
     const whole = BK.rotate(allOf(m), rot);
-    f.svg.setAttribute("viewBox", BK.view(whole, LIFT, 20));
+    const slid = whole.filter((b) => b.t === "w" || b.t === "e").map((b) => slide(b, 1.8));
+    f.svg.setAttribute("viewBox", BK.view(whole.concat(slid), LIFT, 20));
     A = { prev, add, total: T_PRE + T_DROP * add.length + T_HOLD };
     t0 = performance.now();
     draw(0);
@@ -140,13 +141,22 @@
     add.forEach((b, i) => {
       const s = T_PRE + T_DROP * i, x = (t - s) / T_DROP;
       if (x < 0) return; // まだ
-      const dz = x >= 1 ? 0 : LIFT * (1 - easeOut(x));
+      const k = x >= 1 ? 0 : 1 - easeOut(x);
       if (x < 1) ghosts += BK.ghost(b);
-      list.push(Object.assign({}, b, { dz, hl: true }));
+      // タイヤ・まるい パーツは よこから くっつく。ほかは 上から おりてくる
+      if (b.t === "w" || b.t === "e") list.push(Object.assign({}, slide(b, k * 1.8), { hl: true }));
+      else list.push(Object.assign({}, b, { dz: LIFT * k, hl: true, mv: k > 0 }));
     });
-    // おく ところの わくは、ブロックより 下に えがく
-    const fixed = list.filter((b) => !b.dz), moving = list.filter((b) => b.dz);
+    // おく ところの わくは、うごいている ぶひんより 下に えがく
+    const fixed = list.filter((b) => !b.mv), moving = list.filter((b) => b.mv);
     f.svg.innerHTML = BK.scene(fixed) + ghosts + BK.scene(moving);
+  }
+  /** そとがわへ d だけ ずらす（タイヤは じくの むき、まるい パーツは めんの むき） */
+  function slide(b, d) {
+    const c = Object.assign({}, b);
+    if (b.t === "w") { const sg = b.out || 1; if ((b.ax || "y") === "x") c.x += sg * d; else c.y += sg * d; }
+    else { const n = b.n || "x+", sg = n[1] === "+" ? 1 : -1; if (n[0] === "x") c.x += sg * d; else c.y += sg * d; }
+    return c;
   }
   function tick(now) {
     if (!A || !f) return;
