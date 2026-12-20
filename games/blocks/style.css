@@ -44,17 +44,17 @@
 .bk-rot:active { transform: rotate(-30deg); }
 .bk-side { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 14px; }
 .bk-say { flex: none; min-height: 120px; padding: 10px 18px 10px 12px; display: flex; align-items: center; gap: 12px; }
-.bk-txt { flex: 1; font-size: 27px; font-weight: 900; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+.bk-txt { flex: 1; font-size: 24px; font-weight: 900; line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
 .say-btn { flex: none; width: 88px; height: 88px; border-radius: 50%; background: #eef4ff; font-size: 40px; line-height: 1; display: flex; align-items: center; justify-content: center; }
-.bk-box { flex: 1; min-height: 0; background: #fff7e0; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; }
+.bk-box { flex: 1; min-height: 0; overflow: hidden; background: #fff7e0; padding: 10px 16px 12px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box; }
 .bk-lb { flex: none; font-size: 21px; font-weight: 900; color: #a0782a; }
 .bk-parts { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; gap: 22px; }
 .bk-part { flex: 0 1 180px; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.bk-ppic { flex: none; width: 100%; height: 120px; padding: 4px 10px; box-sizing: border-box; }
-.bk-part b { font-size: 34px; line-height: 1.1; }
-.bk-pn { font-size: 19px; font-weight: 800; color: #7a6a60; white-space: nowrap; text-align: center; }
+.bk-ppic { flex: 1 1 auto; min-height: 40px; width: 100%; max-height: 110px; padding: 4px 10px; box-sizing: border-box; }
+.bk-part b { flex: none; font-size: 30px; line-height: 1.1; }
+.bk-pn { flex: none; font-size: 17px; font-weight: 800; color: #7a6a60; white-space: nowrap; text-align: center; }
 .bk-pn small { display: block; font-size: 15px; color: #a89a90; }
-.bk-tip { flex: none; font-size: 17px; line-height: 1.45; color: var(--ink-soft); }
+.bk-tip { flex: none; font-size: 15px; line-height: 1.45; color: var(--ink-soft); }
 .bk-tip b { font-size: 15px; color: #b07a00; }
 .bk-dots { flex: none; display: flex; align-items: center; justify-content: center; gap: 12px; }
 .bk-dots span { width: 20px; height: 20px; border-radius: 50%; background: #e6ddd3; }

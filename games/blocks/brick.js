@@ -4,6 +4,7 @@
  *   t:"p" うすい ブロック（プレート、高さ 1/3）
  *   t:"s" ななめ（スロープ）{ …, dir: "x+"|"x-"|"y+"|"y-" }  dir の ほうへ さがる（さがる むきは 2ます。高い がわ 1れつは たいら）
  *   t:"w" タイヤ { x, y, z（ちゅうしん）, ax: "x"|"y"（じく）, out: 1|-1（ホイールの むき）}  じくの むきに 0.6 の あつさ（ax の 値から）
+ *   t:"h" タイヤを つける いた（2×2 の うすい いた、ax の むきの りょうがわに ピン）{ x, y, z, w, d, c, ax }
  *   t:"e" まるい パーツ（め・ライト・まど）{ x, y, z（めんの 上の ちゅうしん）, n: "x+"|"y+"…（はる めん）, c, eye（め）, r }
  * 見る人は +x・+y・+z の ほうに いる（x・y が 大きいほど てまえ）。
  */
@@ -21,7 +22,7 @@
   const P = (x, y, z) => [(x - y) * C30 * K, (x + y) * S30 * K - z * H];
   const f2 = (p) => P(p[0], p[1], p[2]).map((v) => v.toFixed(1)).join(",");
   const vis = (n) => n[0] * VIEW[0] + n[1] * VIEW[1] + n[2] * VIEW[2] > 1e-6;
-  const hgt = (b) => (b.t === "p" ? 1 / 3 : 1);
+  const hgt = (b) => (b.t === "p" || b.t === "h" ? 1 / 3 : 1);
   const NV = { "x+": [1, 0, 0], "x-": [-1, 0, 0], "y+": [0, 1, 0], "y-": [0, -1, 0] };
 
   function face(pts, col, n, o) {
@@ -113,7 +114,11 @@
       const n = ax === "x" ? [sgn, 0, 0] : [0, sgn, 0];
       if (!vis(n)) continue;
       g += polyS(ring(ax, a, u, z, r), COL.black[1], o);
-      if (sgn === (b.out || 1)) g += polyS(ring(ax, a, u, z, 0.3), "#d8d3ce", {}, 1.2);
+      if (sgn === (b.out || 1)) { // ホイール（灰色）と まんなか
+        g += polyS(ring(ax, a, u, z, 0.4), "#c9c4bf", {}, 1.2);
+        g += polyS(ring(ax, a, u, z, 0.25), "#e6e2de", {}, 1);
+        g += polyS(ring(ax, a, u, z, 0.1, 12), "#8d8780", {}, 1);
+      }
     }
     return g;
   }
@@ -137,6 +142,16 @@
     if (b.t === "e") return round(b, z);
     if (b.t === "s") return slope(b, z, o);
     const z1 = z + hgt(b);
+    if (b.t === "h") { // タイヤを つける いた：うすい いた ＋ りょうがわに ピン
+      const ax = b.ax || "y", pz = z + 0.05, cx = b.x + b.w / 2, cy = b.y + b.d / 2;
+      const pin = (a0, a1) => {
+        const pts = ax === "y" ? [[cx - 0.12, a0, pz - 0.12], [cx + 0.12, a0, pz - 0.12], [cx + 0.12, a1, pz + 0.12], [cx - 0.12, a1, pz + 0.12]]
+          : [[a0, cy - 0.12, pz - 0.12], [a0, cy + 0.12, pz - 0.12], [a1, cy + 0.12, pz + 0.12], [a1, cy - 0.12, pz + 0.12]];
+        return `<polygon points="${pts.map(f2).join(" ")}" fill="#9b958f" stroke="${INK}" stroke-width="1"/>`;
+      };
+      const lo = ax === "y" ? b.y : b.x, hi = ax === "y" ? b.y + b.d : b.x + b.w;
+      return pin(lo - 0.6, lo) + boxFaces(b.x, b.y, z, b.x + b.w, b.y + b.d, z1, b.c, o) + studs(b.x, b.y, b.w, b.d, z1, b.c) + pin(hi, hi + 0.6);
+    }
     return boxFaces(b.x, b.y, z, b.x + b.w, b.y + b.d, z1, b.c, o) + studs(b.x, b.y, b.w, b.d, z1, b.c);
   }
   /** ならべかえ・見える はんいの ための はこ [x0,y0,z0,x1,y1,z1] */
@@ -180,6 +195,7 @@
     }
     if (b.t === "e") { const nx = -b.y; b.y = b.x; b.x = nx; b.n = ROTD[b.n || "x+"]; return b; }
     const nx = -(b.y + b.d); b.y = b.x; b.x = nx; [b.w, b.d] = [b.d, b.w];
+    if (b.t === "h") b.ax = (b.ax || "y") === "y" ? "x" : "y";
     if (b.t === "s") b.dir = ROTD[b.dir];
     return b;
   }
@@ -211,11 +227,13 @@
   /** ぶひんばこ 用：おなじ ものを まとめる かぎ と、見本の ぶひん */
   function partKey(b) {
     if (b.t === "w") return "w";
+    if (b.t === "h") return `h-${b.c}`;
     if (b.t === "e") return b.eye ? "eye" : `e-${b.c}`;
     return `${b.t}-${Math.min(b.w, b.d)}x${Math.max(b.w, b.d)}-${b.c}`;
   }
   function sample(b) {
     if (b.t === "w") return { t: "w", x: 0, y: 0, z: 0, ax: "y", out: 1 };
+    if (b.t === "h") return { t: "h", x: 0, y: 0, z: 0, w: 2, d: 2, c: b.c, ax: "y" };
     if (b.t === "e") return { t: "e", x: 0, y: 0, z: 0, n: "y+", c: b.c, eye: b.eye, r: 0.42 };
     const s = { t: b.t, x: 0, y: 0, z: 0, w: Math.max(b.w, b.d), d: Math.min(b.w, b.d), c: b.c };
     if (b.t === "s") { s.w = b.w; s.d = b.d; s.dir = b.dir; }
@@ -224,6 +242,7 @@
   /** ブロックの なまえ：[がめん, よみあげ, 大きさ] */
   function partName(b) {
     if (b.t === "w") return ["タイヤ", "タイヤ", ""];
+    if (b.t === "h") return ["タイヤを つける いた", "タイヤをつける板", "2×2"];
     if (b.t === "e") {
       if (b.eye) return ["めの パーツ", "目のパーツ", ""];
       const n = NAME[b.c] || NAME.white;
