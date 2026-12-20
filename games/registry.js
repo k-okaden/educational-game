@@ -9,7 +9,7 @@
  *   symbol  : 絵文字のかわりに大きな白い文字を出す（"+" など）
  *   color   : カードの色
  *   href    : ゲームのURL（このファイルからではなく、トップの index.html からの相対パス）
- *   category: どのメニューに入れるか（"sansu" さんすう ／ "kokugo" こくご。EG_CATEGORIES の id）
+ *   category: どのメニューに入れるか（"sansu" さんすう ／ "kokugo" こくご ／ "tsukurou" つくろう。EG_CATEGORIES の id）
  *   tags    : 分類（"かず" "えいご" など。将来の絞り込み用）
  *   hidden  : true にすると一覧に出ない（作りかけのとき用）
  *   dev     : true にすると、おとなメニュー「端末」で dev モードをオンにした端末だけに出る（#44）
@@ -21,8 +21,8 @@ window.EG_CATEGORIES = [
   { id: "kokugo", title: "こくご", sub: "ひらがな", symbol: "あ", color: "#ff6fa5" },
   // カレンダー（#47）：さんすう・こくご と ならぶ ジャンル（#56）。ゲームが1つなので 一覧を通らずに そのまま開く
   { id: "calendar", title: "カレンダー", sub: "ようび・ひにち", emoji: "📅", color: "#9b8cf2", href: "games/calendar/index.html", tags: ["ひにち", "えいご"] },
-  // おりがみ（#74）：つくろう。いまは おりがみ だけなので 一覧を通らずに そのまま開く
-  { id: "tsukurou", title: "つくろう", sub: "おりがみ", emoji: "✂️", color: "#2ecc71", href: "games/origami/index.html", tags: ["こうさく"] },
+  // つくろう：おりがみ（#74）・ブロック（#75）
+  { id: "tsukurou", title: "つくろう", sub: "おりがみ・ブロック", emoji: "✂️", color: "#2ecc71", tags: ["こうさく"] },
   // ごはん モンスター（#44）：作りかけ。おとなメニュー「端末」の dev モードをオンにした端末だけに出る
   { id: "gohan-monster", title: "ごはん モンスター", sub: "たべて そだてよう", emoji: "🥚", color: "#f0a030", href: "games/gohan-monster/index.html", dev: true },
 ];
@@ -87,6 +87,26 @@ window.EG_GAMES = [
     href: "games/clock/index.html",
     category: "sansu",
     tags: ["とけい", "えいご"],
+  },
+  {
+    id: "origami",
+    title: "おりがみ",
+    sub: "おりかたを みよう",
+    emoji: "📄",
+    color: "#ff6fa5",
+    href: "games/origami/index.html",
+    category: "tsukurou",
+    tags: ["こうさく", "えいご"],
+  },
+  {
+    id: "blocks",
+    title: "ブロック",
+    sub: "くみたてかたを みよう",
+    emoji: "🧱",
+    color: "#e5484d",
+    href: "games/blocks/index.html",
+    category: "tsukurou",
+    tags: ["こうさく", "えいご"],
   },
   {
     id: "hiragana-fishing",

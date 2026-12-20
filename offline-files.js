@@ -2,6 +2,11 @@
  * オフラインの準備をオンにした端末は、ここに書いたファイルを全部保存する */
 self.EG_OFFLINE_FILES = [
 "./",
+"games/blocks/brick.js",
+"games/blocks/game.js",
+"games/blocks/index.html",
+"games/blocks/models.js",
+"games/blocks/style.css",
 "games/calendar/game.js",
 "games/calendar/index.html",
 "games/calendar/style.css",
@@ -166,4 +171,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 9492011;
+self.EG_OFFLINE_BYTES = 9520519;
