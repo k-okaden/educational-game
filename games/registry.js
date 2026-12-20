@@ -106,6 +106,7 @@ window.EG_GAMES = [
     color: "#e5484d",
     href: "games/blocks/index.html",
     category: "tsukurou",
+    dev: true, // 作りかけ（#78）：おとなメニュー「端末」の dev モードをオンにした端末だけに出る
     tags: ["こうさく", "えいご"],
   },
   {

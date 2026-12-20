@@ -5,6 +5,8 @@
 (function () {
   "use strict";
   const GAME_ID = "blocks";
+  // 作りかけ（#78）：dev モードの 端末だけ
+  if (!EG.settings.dev) { location.replace("../../index.html"); return; }
   const BK = window.Bricks, MODELS = window.BLOCK_MODELS;
   const $ = (id) => document.getElementById(id);
   const secs = { menu: $("menu"), play: $("play") };
