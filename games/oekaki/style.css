@@ -1,0 +1,49 @@
+/* おえかき（#79）
+ * 横むき：ひだりに いろ（2れつ×6）・まんなかに かみ（ましかく）・みぎに どうぐ（2れつ×5）
+ * たてむき：うえに かみ、したに いろと どうぐを 7れつ×3だん
+ * ボタンの 大きさ --b は game.js が 画面に あわせて きめる（スクロールしない）
+ */
+.eg-main > section.od-wrap { flex-direction: row; }
+.od-wrap { flex: 1; min-height: 0; display: flex; gap: 12px; align-items: center; justify-content: center; --b: 92px; --g: 8px; }
+.od-colors, .od-tools { flex: none; display: grid; gap: var(--g); grid-template-columns: repeat(2, var(--b)); grid-auto-rows: var(--b); align-content: center; }
+.od-paper { flex: 1; min-width: 0; min-height: 0; align-self: stretch; display: flex; align-items: center; justify-content: center; }
+#cv { display: block; background: #fff; border-radius: 18px; box-shadow: var(--shadow); touch-action: none; width: 300px; height: 300px; }
+
+.od-btn { width: var(--b); height: var(--b); border-radius: 22px; background: var(--card); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 0; position: relative; font-weight: 900; }
+.od-btn:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(59, 47, 42, .15); }
+.od-btn .ic { font-size: calc(var(--b) * .42); line-height: 1; }
+.od-btn small { font-size: calc(var(--b) * .17); line-height: 1.1; white-space: nowrap; color: var(--ink-soft); }
+.od-btn.on { outline: 6px solid #ff7a1a; outline-offset: -6px; background: #fff3e6; }
+/* いろ */
+.od-col { border-radius: 50%; background: var(--c); border: 5px solid #fff; box-sizing: border-box; }
+.od-col.on { outline: 7px solid var(--ink); outline-offset: 2px; transform: scale(.92); background: var(--c); }
+.od-col.rb { background: conic-gradient(#ff3b30, #ff9500, #ffd60a, #28a745, #5ac8fa, #1e6fff, #a259ff, #ff3b30); }
+/* ふとさ */
+.od-dot { display: block; border-radius: 50%; background: var(--pc, #222); }
+.od-btn.dis { opacity: .35; }
+
+/* たてむき */
+@media (max-aspect-ratio: 1/1) {
+  .eg-main > section.od-wrap { display: grid; grid-template-columns: repeat(7, var(--b)); grid-template-rows: minmax(0, 1fr) repeat(3, var(--b)); align-content: center; justify-content: center; }
+  .od-colors, .od-tools { display: contents; }
+  .od-paper { grid-column: 1 / -1; grid-row: 1; }
+}
+
+/* スタンプ・かざった え */
+.od-over { position: fixed; inset: 0; z-index: 50; background: rgba(59, 47, 42, .45); display: flex; align-items: center; justify-content: center; padding: 16px; }
+.od-box { background: var(--bg); border-radius: 30px; padding: 18px 20px 22px; box-shadow: 0 10px 0 rgba(0, 0, 0, .15); display: flex; flex-direction: column; gap: 14px; max-width: 100%; max-height: 100%; box-sizing: border-box; animation: eg-bump .35s; }
+.od-boxtop { display: flex; align-items: center; gap: 12px; }
+.od-boxtop b { flex: 1; font-size: 30px; text-align: center; }
+.od-x { flex: none; width: 88px; height: 88px; border-radius: 50%; background: var(--card); box-shadow: var(--shadow); font-size: 36px; line-height: 1; }
+.od-stamps { display: grid; grid-template-columns: repeat(6, 104px); gap: 12px; }
+.od-stamps button { width: 104px; height: 104px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow); font-size: 60px; line-height: 1; display: flex; align-items: center; justify-content: center; }
+.od-stamps button.on { outline: 6px solid #ff7a1a; outline-offset: -6px; }
+@media (max-aspect-ratio: 1/1) { .od-stamps { grid-template-columns: repeat(4, 120px); } .od-stamps button { width: 120px; height: 120px; } }
+.od-galbox { width: min(960px, 100%); height: min(640px, 100%); }
+.od-pics { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.od-pics button { padding: 0; border-radius: 18px; background: #fff; box-shadow: var(--shadow); overflow: hidden; min-height: 88px; }
+.od-pics img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.od-empty { grid-column: 1 / -1; display: flex; align-items: center; justify-content: center; font-size: 28px; font-weight: 900; color: var(--ink-soft); text-align: center; line-height: 1.6; }
+@media (max-aspect-ratio: 1/1) { .od-galbox { height: min(900px, 100%); } .od-pics { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); } }
+#cv.kept { animation: od-kept .7s; }
+@keyframes od-kept { 0% { transform: scale(1); } 30% { transform: scale(.94) rotate(-1.5deg); box-shadow: 0 0 0 14px #ffd60a; } 100% { transform: scale(1); } }

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <title>おえかき</title>
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="theme-color" content="#fff8ec" />
+  <link rel="stylesheet" href="../../shared/core.css" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main class="eg-main">
+    <section id="draw" class="od-wrap">
+      <div class="od-colors" id="colors"></div>
+      <div class="od-paper" id="paper"><canvas id="cv" width="1200" height="1200"></canvas></div>
+      <div class="od-tools" id="tools"></div>
+    </section>
+  </main>
+
+  <!-- スタンプを えらぶ -->
+  <div class="od-over eg-hidden" id="stampPop">
+    <div class="od-box"><div class="od-boxtop"><b>スタンプを えらんでね</b><button class="od-x" aria-label="とじる">✖</button></div>
+      <div class="od-stamps" id="stamps"></div></div>
+  </div>
+  <!-- かざった え -->
+  <div class="od-over eg-hidden" id="gallery">
+    <div class="od-box od-galbox"><div class="od-boxtop"><b>📒 かざった え</b><button class="od-x" aria-label="とじる">✖</button></div>
+      <div class="od-pics" id="pics"></div></div>
+  </div>
+
+  <script src="../../shared/core.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

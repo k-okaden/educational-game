@@ -860,6 +860,7 @@
     } catch { /* noop */ }
     try { sessionStorage.clear(); } catch { /* noop */ }
     try { if (window.caches) for (const k of await caches.keys()) await caches.delete(k); } catch { /* noop */ }
+    try { indexedDB.deleteDatabase("eg-oekaki"); } catch { /* noop */ } // おえかきの え（#79）
   };
 
   // しばらく（30分）アプリを離れていたら、次は「だれが あそぶ？」から

@@ -22,7 +22,7 @@ window.EG_CATEGORIES = [
   // カレンダー（#47）：さんすう・こくご と ならぶ ジャンル（#56）。ゲームが1つなので 一覧を通らずに そのまま開く
   { id: "calendar", title: "カレンダー", sub: "ようび・ひにち", emoji: "📅", color: "#9b8cf2", href: "games/calendar/index.html", tags: ["ひにち", "えいご"] },
   // つくろう：おりがみ（#74）・ブロック（#75）
-  { id: "tsukurou", title: "つくろう", sub: "おりがみ・ブロック", emoji: "✂️", color: "#2ecc71", tags: ["こうさく"] },
+  { id: "tsukurou", title: "つくろう", sub: "おりがみ・おえかき", emoji: "✂️", color: "#2ecc71", tags: ["こうさく"] },
   // ごはん モンスター（#44）：作りかけ。おとなメニュー「端末」の dev モードをオンにした端末だけに出る
   { id: "gohan-monster", title: "ごはん モンスター", sub: "たべて そだてよう", emoji: "🥚", color: "#f0a030", href: "games/gohan-monster/index.html", dev: true },
 ];
@@ -95,6 +95,16 @@ window.EG_GAMES = [
     emoji: "📄",
     color: "#ff6fa5",
     href: "games/origami/index.html",
+    category: "tsukurou",
+    tags: ["こうさく", "えいご"],
+  },
+  {
+    id: "oekaki",
+    title: "おえかき",
+    sub: "じゆうに かこう",
+    emoji: "🎨",
+    color: "#a259ff",
+    href: "games/oekaki/index.html",
     category: "tsukurou",
     tags: ["こうさく", "えいご"],
   },
