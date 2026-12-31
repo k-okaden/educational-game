@@ -18,6 +18,8 @@ os.makedirs(P('img'), exist_ok=True)
 # 写真は Wikimedia（data/credits.json → img/<id>.jpg）と Pixabay（data/credits_px.json → img/<id>-px.jpg）の2まいまで（#62）。
 # ふだんは Wikimedia が メイン。data/photo_main.json の px に ある生き物は Pixabay が メイン。
 credits_px = json.load(open(P('data/credits_px.json'))) if os.path.exists(P('data/credits_px.json')) else {}
+# Wikimedia にも Pixabay にも ない 生き物は iNaturalist（data/credits_inat.json → img/<id>-in.jpg）。CC BY なので 作者を出す。
+credits_in = json.load(open(P('data/credits_inat.json'))) if os.path.exists(P('data/credits_inat.json')) else {}
 main_px = set(json.load(open(P('data/photo_main.json')))['px']) if os.path.exists(P('data/photo_main.json')) else set()
 
 def shrink(cr, dst):
@@ -34,7 +36,7 @@ out_credits = {}
 for c in creatures:
     c.pop('img', None); c.pop('photos', None)
     got = []
-    for site, table, name in (('wm', credits, c['id']), ('px', credits_px, c['id'] + '-px')):
+    for site, table, name in (('wm', credits, c['id']), ('px', credits_px, c['id'] + '-px'), ('in', credits_in, c['id'] + '-in')):
         cr = table.get(c['id'])
         if not cr or c['id'] in skip: continue
         dst = P('img', name + '.jpg')
@@ -59,9 +61,11 @@ lines = ['# クレジット / Credits', '',
          '## フォント / Font', '',
          '`fonts/KleeOne-*-kana.woff2` は Klee One（Copyright 2020 The Klee Project Authors）のひらがな・カタカナ・記号の部分だけを取り出したものです。',
          '[SIL Open Font License 1.1](fonts/OFL.txt)。', '',
-         '## 写真 / Photos (Wikimedia Commons・Pixabay)', '',
+         '## 写真 / Photos (Wikimedia Commons・Pixabay・iNaturalist)', '',
          'Pixabay の写真は [Pixabay License](https://pixabay.com/service/license-summary/)（無料・作者表示は不要）です。確認できるように投稿者とページを残しています。',
          'Photos from Pixabay are used under the Pixabay License (attribution not required); the uploader and page are listed for reference.', '',
+         'iNaturalist の写真は投稿者のライセンス（CC BY）のまま利用しています。(cropped) と書いたものは切り抜いています。',
+         'Photos from iNaturalist keep the uploader\'s license (CC BY); those marked (cropped) were cropped.', '',
          '各写真は元のライセンスのまま利用しています。`img/` の画像は長辺640pxに縮小し、JPEGに変換しています。',
          'Each photo keeps its original license. Images in `img/` were resized to 640px and converted to JPEG.', '']
 for c in creatures:

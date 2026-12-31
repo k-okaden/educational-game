@@ -29,6 +29,7 @@ self.EG_OFFLINE_FILES = [
 "games/hiragana-fishing/img/bera.jpg",
 "games/hiragana-fishing/img/binnaga-px.jpg",
 "games/hiragana-fishing/img/bora.jpg",
+"games/hiragana-fishing/img/buri-in.jpg",
 "games/hiragana-fishing/img/chinanago-px.jpg",
 "games/hiragana-fishing/img/chinanago.jpg",
 "games/hiragana-fishing/img/denkiunagi-px.jpg",
@@ -40,6 +41,7 @@ self.EG_OFFLINE_FILES = [
 "games/hiragana-fishing/img/fugu-px.jpg",
 "games/hiragana-fishing/img/fugu.jpg",
 "games/hiragana-fishing/img/funborutopengin-px.jpg",
+"games/hiragana-fishing/img/gazami-in.jpg",
 "games/hiragana-fishing/img/ginzake-px.jpg",
 "games/hiragana-fishing/img/gomafuazarashi-px.jpg",
 "games/hiragana-fishing/img/guppy-px.jpg",
@@ -99,6 +101,7 @@ self.EG_OFFLINE_FILES = [
 "games/hiragana-fishing/img/ooguchizame.jpg",
 "games/hiragana-fishing/img/ottosei-px.jpg",
 "games/hiragana-fishing/img/ottosei.jpg",
+"games/hiragana-fishing/img/pandairuka-in.jpg",
 "games/hiragana-fishing/img/pengin-px.jpg",
 "games/hiragana-fishing/img/pengin.jpg",
 "games/hiragana-fishing/img/piranha-px.jpg",
@@ -174,4 +177,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 9557165;
+self.EG_OFFLINE_BYTES = 9717733;

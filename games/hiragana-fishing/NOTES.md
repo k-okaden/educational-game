@@ -13,7 +13,7 @@
 > - **輪っかの判定**（educational-game #34）：なぞるで、輪っかのある画（あ・お・す・な・ぬ・ね・は・ほ・ま・み・む・め・よ）は、輪っかがあるか・回る向き・交わる場所・いちばん離れた所も見る（`TPL[ch].loops`、`TH.loopTouch/loopPlace/loopMax`）。しきい値を変えたら、崩した正しい字が通るままか・逆回りの丸がはじかれるかを確かめる
 > - **濁音・半濁音**（educational-game #54）：`ROWS` の11行目から が・ざ・だ・ば・ぱ。もじひょうは「あ〜ん」「が〜ぽ」の2ページ。書き順は KanjiVG から `tools/kanjivg_to_json.py` で作って `data/strokes.json` に足した（71文字）。生き物は20種類（げ・ぢ・づ・ぷ・ぽ は なし）。濁音を足したとき、じんべえざめ に会えるよう「ざ」の行を1回だけ海に出す（`state.daku`）。足したあとの取りちがえは 2928件中 0〜2件（れ↔わ、ときどき じ→ぐ）
 - **写真**（educational-game #57 #62）：絵は写真（Wikimedia・Pixabay の2まいまで）。写真がない生き物は絵文字。オリジナルのイラスト（#55）は やめて消した。
-- 新しい生き物の写真は まだ無い。クラウドの作業環境からは Wikimedia の API が回数制限（429）で断られることが多い。`tools/fetch_images.py` は家のパソコンなどで実行する（macOS でなくても `tools/build.py` が Pillow で縮める）
+- 新しい生き物の写真は まだ足りない。クラウドの作業環境からは Wikimedia の API が回数制限（429）で断られることが多い。`tools/fetch_images.py` は家のパソコンなどで実行する（macOS でなくても `tools/build.py` が Pillow で縮める）。Wikimedia にも Pixabay にも ない生き物は iNaturalist の CC BY の写真（`data/credits_inat.json`、元は `vendor-raw/in/`、#80）：ぱんだいるか・がざみ・ぶり（切り抜き）。だいおういか は 浜の しがいの 写真しか なかったので 絵文字のまま。
 - ペンギン（#57）：こうてい（こ）・あでりー（あ）・いわとび（い）・ふんぼると（ふ）も足した。「ぱ」の行（ぺんぎん）も1回だけ海に出す（`state.pen`）
 - Google Fonts は使わない（外部への通信なし）。フォントを増やすときは pyftsubset でひらがな部分だけにする
 

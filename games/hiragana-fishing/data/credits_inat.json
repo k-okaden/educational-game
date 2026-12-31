@@ -1,0 +1,5 @@
+{
+ "buri": {"file": "iNaturalist photo 760664794 (cropped)", "raw": "vendor-raw/in/buri-crop.jpg", "artist": "りなべる", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/", "source": "https://www.inaturalist.org/photos/760664794"},
+ "gazami": {"file": "iNaturalist photo 602021692", "raw": "vendor-raw/in/gazami.jpg", "artist": "ippanjin", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/", "source": "https://www.inaturalist.org/photos/602021692"},
+ "pandairuka": {"file": "iNaturalist photo 365406063", "raw": "vendor-raw/in/pandairuka.jpg", "artist": "Christoph Moning", "license": "CC BY 4.0", "licenseUrl": "https://creativecommons.org/licenses/by/4.0/", "source": "https://www.inaturalist.org/photos/365406063"}
+}

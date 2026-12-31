@@ -1431,7 +1431,7 @@ function renderZukanList() {
   document.querySelectorAll('#zkChips button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.f === zkFilter)));
 }
 let detailInner = null, detailId = null;
-// ずかんの しゃしん（#62 #63）：Wikimedia・Pixabay の2まいまで。
+// ずかんの しゃしん（#62 #63）：Wikimedia・Pixabay の2まいまで（どちらも ない 生き物は iNaturalist、#80）。
 // よこむき（はばに よゆうが ある）：2まいを たてに ならべて そのまま見せる。
 // たてむき など：1まいずつ。よこに すべらせるか ‹ › で きりかえ、下の ・ で いまの まいすう。
 const wideDetail = () => innerWidth > innerHeight && innerWidth >= 900;
@@ -1478,7 +1478,7 @@ function showDetail(id) {
       <div class="detail">
         <div>
           ${photoBlockHTML(c, cr)}
-          ${cr.length ? `<div class="dt-credit">${cr.map((x, i) => `しゃしん${cr.length > 1 ? i + 1 : ''}: ${escapeHTML(x.artist)} / ${escapeHTML(x.license)} / <a href="${x.source}" target="_blank" rel="noopener">${x.site === 'px' ? 'Pixabay' : 'Wikimedia Commons'}</a>`).join('<br>')}</div>` : ''}
+          ${cr.length ? `<div class="dt-credit">${cr.map((x, i) => `しゃしん${cr.length > 1 ? i + 1 : ''}: ${escapeHTML(x.artist)} / ${escapeHTML(x.license)} / <a href="${x.source}" target="_blank" rel="noopener">${x.site === 'px' ? 'Pixabay' : x.site === 'in' ? 'iNaturalist' : 'Wikimedia Commons'}</a>`).join('<br>')}</div>` : ''}
         </div>
         <div>
           <span class="dt-group ${c.group}">${GROUPS[c.group]}</span>

@@ -13,10 +13,13 @@ KanjiVG — Copyright (C) Ulrich Apel — https://kanjivg.tagaini.net — [CC BY
 `fonts/KleeOne-*-kana.woff2` は Klee One（Copyright 2020 The Klee Project Authors）のひらがな・カタカナ・記号の部分だけを取り出したものです。
 [SIL Open Font License 1.1](fonts/OFL.txt)。
 
-## 写真 / Photos (Wikimedia Commons・Pixabay)
+## 写真 / Photos (Wikimedia Commons・Pixabay・iNaturalist)
 
 Pixabay の写真は [Pixabay License](https://pixabay.com/service/license-summary/)（無料・作者表示は不要）です。確認できるように投稿者とページを残しています。
 Photos from Pixabay are used under the Pixabay License (attribution not required); the uploader and page are listed for reference.
+
+iNaturalist の写真は投稿者のライセンス（CC BY）のまま利用しています。(cropped) と書いたものは切り抜いています。
+Photos from iNaturalist keep the uploader's license (CC BY); those marked (cropped) were cropped.
 
 各写真は元のライセンスのまま利用しています。`img/` の画像は長辺640pxに縮小し、JPEGに変換しています。
 Each photo keeps its original license. Images in `img/` were resized to 640px and converted to JPEG.
@@ -122,6 +125,7 @@ Each photo keeps its original license. Images in `img/` were resized to 640px an
 - **れんこだい** (`img/renkodai.jpg`) — National Institute of Fisheries Science — [KOGL Type 1](http://www.kogl.or.kr/info/licenseType1.do) — [File:Dentex hypselosomus.png](https://commons.wikimedia.org/wiki/File:Dentex_hypselosomus.png)
 - **ろうにんあじ** (`img/rouninaji.jpg`) — Dr. Dwayne Meadows, NOAA/NMFS/OPR — Public domain — [File:Caranx_ignobilis.jpg](https://commons.wikimedia.org/wiki/File:Caranx_ignobilis.jpg)
 - **わかさぎ** (`img/wakasagi.jpg`) — René Reyes — Public domain — [File:Wakasagi_Adult_(70mm).tif](https://commons.wikimedia.org/wiki/File:Wakasagi_Adult_(70mm).tif)
+- **がざみ** (`img/gazami-in.jpg`) — ippanjin — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — [iNaturalist photo 602021692](https://www.inaturalist.org/photos/602021692)
 - **ぎんざけ** (`img/ginzake-px.jpg`) — davysontheroad — [Pixabay License](https://pixabay.com/service/license-summary/) — [Pixabay #1150977](https://pixabay.com/photos/salmon-coho-fish-wild-fresh-1150977/)
 - **ぐっぴー** (`img/guppy-px.jpg`) — HeungSoon — [Pixabay License](https://pixabay.com/service/license-summary/) — [Pixabay #4351814](https://pixabay.com/photos/goofy-tropical-fish-fish-water-life-4351814/)
 - **ごまふあざらし** (`img/gomafuazarashi-px.jpg`) — A_Different_Perspective — [Pixabay License](https://pixabay.com/service/license-summary/) — [Pixabay #3281160](https://pixabay.com/photos/grey-seal-sand-beach-nature-animal-3281160/)
@@ -135,8 +139,10 @@ Each photo keeps its original license. Images in `img/` were resized to 640px an
 - **どじょう** (`img/dojou.jpg`) — Fumikas Sagisavas — [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) — [File:Loaches_for_sale_in_supermarkets.jpg](https://commons.wikimedia.org/wiki/File:Loaches_for_sale_in_supermarkets.jpg)
 - **ばしょうかじき** (`img/bashoukajiki-px.jpg`) — GabruPawPixels — [Pixabay License](https://pixabay.com/service/license-summary/) — [Pixabay #10229819](https://pixabay.com/photos/sailfish-ocean-underwater-bait-ball-10229819/)
 - **びんなが** (`img/binnaga-px.jpg`) — WikiImages — [Pixabay License](https://pixabay.com/service/license-summary/) — [Pixabay #69319](https://pixabay.com/photos/thunnus-tuna-fish-bigeye-tuna-69319/)
+- **ぶり** (`img/buri-in.jpg`) — りなべる — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — [iNaturalist photo 760664794 (cropped)](https://www.inaturalist.org/photos/760664794)
 - **べら** (`img/bera.jpg`) — 唐山健志郎 — Public domain — [File:キュウセン（スズキ目ベラ亜目ベラ科キュウセン属）6233622.JPG](https://commons.wikimedia.org/wiki/File:キュウセン（スズキ目ベラ亜目ベラ科キュウセン属）6233622.JPG)
 - **ぼら** (`img/bora.jpg`) — Diego Delso — [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) — [File:Mújol_(Mugil_cephalus),_Parque_natural_de_la_Arrábida,_Portugal,_2021-09-09,_DD_25.jpg](https://commons.wikimedia.org/wiki/File:Mújol_(Mugil_cephalus),_Parque_natural_de_la_Arrábida,_Portugal,_2021-09-09,_DD_25.jpg)
+- **ぱんだいるか** (`img/pandairuka-in.jpg`) — Christoph Moning — [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — [iNaturalist photo 365406063](https://www.inaturalist.org/photos/365406063)
 - **ぴらにあ** (`img/piranha-px.jpg`) — Rethinktwice — [Pixabay License](https://pixabay.com/service/license-summary/) — [Pixabay #5918098](https://pixabay.com/photos/piranha-predatory-fish-fish-5918098/)
 - **ぺんぎん** (`img/pengin.jpg`) — Godot13 — [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) — [File:Brown_Bluff-2016-Tabarin_Peninsula–Gentoo_penguin_(Pygoscelis_papua)_03.jpg](https://commons.wikimedia.org/wiki/File:Brown_Bluff-2016-Tabarin_Peninsula–Gentoo_penguin_(Pygoscelis_papua)_03.jpg)
 - **ぺんぎん** (`img/pengin-px.jpg`) — museora — [Pixabay License](https://pixabay.com/service/license-summary/) — [Pixabay #10566573](https://pixabay.com/photos/antarctica-bird-cold-nature-10566573/)
