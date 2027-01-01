@@ -20,9 +20,11 @@ svg.coin { display: block; pointer-events: none; }
 .medals { flex: none; background: #fff3b0; border-radius: 22px; padding: 6px 22px; font-size: 30px; font-weight: 900; box-shadow: var(--shadow); }
 .medals.zero { opacity: .45; }
 .menu3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.menu3.four { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.menu3.four .mcard .t { font-size: 28px; }
-.menu3.four .mcard .em { font-size: 84px; }
+.menu3.five { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.menu3.five .mcard { grid-column: span 2; gap: 4px; }
+.menu3.five .mcard:nth-child(n+4) { grid-column: span 3; }
+.menu3.five .mcard .em { font-size: 64px; }
+.menu3.five .mcard .t { font-size: 30px; }
 .mcard { border-radius: 32px; box-shadow: var(--shadow); color: #fff; background: var(--mc); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 10px; }
 .mcard:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(59, 47, 42, .15); }
 .mcard .em { font-size: 96px; line-height: 1; }
@@ -33,9 +35,10 @@ svg.coin { display: block; pointer-events: none; }
   .medals { align-self: center; }
   .uses .ul { flex-wrap: wrap; justify-content: center; }
   .uses .ul button { flex: 0 0 calc(20% - 4px); }
-  .menu3, .menu3.four { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 16px; }
-  .menu3.four { grid-template-rows: repeat(4, minmax(0, 1fr)); }
-  .menu3.four .mcard .em { font-size: 72px; }
+  .menu3, .menu3.five { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .menu3.five { grid-template-rows: repeat(5, minmax(0, 1fr)); }
+  .menu3.five .mcard, .menu3.five .mcard:nth-child(n+4) { grid-column: auto; gap: 24px; }
+  .menu3.five .mcard .em { font-size: 60px; }
   .mcard { flex-direction: row; gap: 28px; justify-content: flex-start; padding: 10px 40px; text-align: left; }
   .mcard .t { font-size: 36px; }
   .mcard .s { font-size: 22px; }
@@ -149,4 +152,31 @@ svg.coin { display: block; pointer-events: none; }
   .piles.lots .pile { min-width: 0; flex: 1; padding: 0 2px; }
   .wallet:has(.lots) { padding: 0 8px; gap: 6px; }
   .wallet:has(.lots) .wl { font-size: 15px; }
+}
+
+/* ---- わく（#86） ---- */
+.tray.slots .slot { opacity: .28; filter: grayscale(1); outline: 3px dashed #b9a98f; outline-offset: -4px; }
+.tray.slots .slot.in { opacity: 1; filter: none; outline: none; }
+.give { flex: none; margin: 0 auto; min-width: 380px; padding: 0 40px; min-height: 92px; border-radius: 28px; font-size: 34px; font-weight: 900; color: #fff; background: #ff6fa5; box-shadow: var(--shadow); flex: none; }
+.give.ready { animation: eg-pop .4s, ok-glow 1.2s ease-in-out .4s infinite; }
+@keyframes ok-glow { 50% { box-shadow: 0 0 0 10px rgba(255, 111, 165, .35); } }
+.pile.nope, .bank.nope { animation: eg-shake .4s; }
+.piles[hidden] { display: none; }
+/* ---- ちょきんばこ（#86） ---- */
+.dz.chokin .ck-now { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; position: relative; }
+.ck-left { min-height: 48px; display: flex; gap: 4px; opacity: .7; }
+.ck-coin.in { animation: eg-pop .35s; }
+.ck-coin.drop { animation: ok-drop .45s forwards; }
+@keyframes ok-drop { to { transform: translateY(160px) scale(.3); opacity: 0; } }
+.banks { flex: none; height: 200px; display: flex; gap: 18px; }
+.bank { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: 10px; position: relative; background: #fde7f3; }
+.bank .pig { font-size: 92px; }
+.bank .bn { position: absolute; top: 10px; right: 14px; min-width: 48px; height: 48px; border-radius: 24px; background: #c77dff; color: #fff; font-size: 28px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+.bank.got { animation: eg-bump .4s; }
+.bank.need { outline: 6px solid #ff7a1a; animation: ok-glow2 1s ease-in-out infinite; }
+@keyframes ok-glow2 { 50% { box-shadow: 0 0 0 12px rgba(255, 122, 26, .35); } }
+@media (max-aspect-ratio: 5/4) {
+  .banks { height: 300px; flex-direction: column; gap: 12px; }
+  .bank .pig { font-size: 72px; }
+  .give { min-height: 88px; font-size: 30px; }
 }

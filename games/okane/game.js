@@ -108,7 +108,7 @@
   }
   const save = (s) => EG.save.set(GAME_ID, s);
   /** いま つかう おかね（えらんで いなければ なれぐあいで きまる） */
-  const useOf = (S) => (S.use && S.use.length ? ALL.filter((v) => S.use.includes(v)) : ALL.slice()); // はじめは ぜんぶ（#85）
+  const useOf = (S) => (S.use && S.use.length ? ALL.filter((v) => S.use.includes(v)) : [1, 10]); // はじめは 1えん と 10えん（4さい むけ、#86）
 
   // ---- 画面の きりかえ ----
   let screen = "menu";
@@ -125,6 +125,7 @@
 
   const MODES = [
     { id: "learn", em: "🪙", t: "おかねを しろう", s: "さわると よむよ", c: "#f2a900" },
+    { id: "chokin", em: "🐷", t: "ちょきんばこ", s: "おなじ おかねに わけよう", c: "#c77dff" },
     { id: "count", em: "💴", t: "いくら かな？", s: "かぞえて えらぶ", c: "#4f8ff7" },
     { id: "shop", em: "🏪", t: "おみせやさん", s: "おかねを はらおう", c: "#ff6fa5" },
     { id: "otsuri", em: "💁", t: "おつり", s: "おつりを わたそう", c: "#2ecc71" },
@@ -133,7 +134,7 @@
     show("menu");
     setTitle("おかね");
     const S = load(), use = useOf(S);
-    const box = el(`<div class="dz col"><div class="mtop"><div class="pnl uses"><b>つかう おかねを えらんでね</b><span class="ul">${ALL.map((v) => `<button class="${use.includes(v) ? "on" : ""}" data-v="${v}" aria-label="${v}えん">${money(v, v >= 1000 ? 0.4 : 0.6)}<i class="ck eg-center">✔</i></button>`).join("")}</span></div><div class="medals ${S.medals ? "" : "zero"}">👑 <b>${S.medals}</b></div></div><div class="menu3 four"></div></div>`);
+    const box = el(`<div class="dz col"><div class="mtop"><div class="pnl uses"><b>つかう おかねを えらんでね</b><span class="ul">${ALL.map((v) => `<button class="${use.includes(v) ? "on" : ""}" data-v="${v}" aria-label="${v}えん">${money(v, v >= 1000 ? 0.4 : 0.6)}<i class="ck eg-center">✔</i></button>`).join("")}</span></div><div class="medals ${S.medals ? "" : "zero"}">👑 <b>${S.medals}</b></div></div><div class="menu3 five"></div></div>`);
     // おして えらぶ（#84）。1つは のこす
     box.querySelectorAll(".ul button").forEach((b) => (b.onclick = () => {
       const v = +b.dataset.v, S2 = load(), u = useOf(S2);
@@ -166,7 +167,7 @@
     fits.play.innerHTML = "";
     if (mode === "learn") return learn();
     if (qi >= ROUND) return medal();
-    ({ count, shop, otsuri: () => shop(true) })[mode]();
+    ({ count, chokin, shop, otsuri: () => shop(true) })[mode]();
   }
   const stickersHTML = () => `<div class="pnl stickers">${Array.from({ length: ROUND }, (_, i) => `<span class="${i < qi ? "on" : ""}">${i < qi ? "⭐" : "☆"}</span>`).join("")}</div>`;
   function qbar(box, qHtml, speak) {
@@ -334,97 +335,139 @@
     }
     return { M, change: small[0], coins: [small[0]], small };
   }
+  /*
+   * おみせやさん・おつり（#86）：はらう おかねの かずだけ うすい「わく」を だす。
+   * おかねを おすと おなじ おかねの わくが 1つ うまって かぞえる。わくより おおくは はいらない（てきとうに おしても すすまない）。
+   * ぜんぶ うまったら「はい どうぞ」で わたす。
+   */
   function shop(isChange) {
     const oq = isChange ? otsuriQ() : null;
     const gc = oq ? oq.coins : pickCoins(), target = sum(gc), price = oq ? oq.M - target : target;
     const item = EG.shuffle((price >= 1000 ? BIG_GOODS : GOODS).slice())[0];
-    // おさいふ：ちょうど はらえる かず ＋ 1（おなじ おかねは かさねて おく。おすと 1こ トレーへ）
     const pu = oq ? oq.small : use;
     let sp = split(target, pu);
     if (sum(sp) !== target) sp = gc;
-    const need = tally(sp);
-    const purse = {};
-    for (const v of pu) purse[v] = (need.get(v) || 0) + (oq ? 2 : 1);
-    if (pu.length === 1) purse[pu[0]] = Math.max(purse[pu[0]] + 1, pu[0] === 1 ? 10 : 0);
+    sp = sortDesc(sp);
+    const kinds = sortDesc([...new Set(pu)]);
     const speak = oq
       ? async () => { await ja(`${jaYen(price)}の ものを、${jaYen(oq.M)}で、かったよ。おつりを、わたしてね。`); await en(`It's ${enYen(price)}. I paid ${enYen(oq.M)}.`); }
-      : async () => { await ja(`${jaYen(price)}です。おさいふから、お金を、トレーに、いれてね。`); await en(`It's ${enYen(price)}.`); };
+      : async () => { await ja(`${jaYen(price)}です。おさいふの お金を、わくに、いれてね。`); await en(`It's ${enYen(price)}.`); };
     const box = el(`<div class="dz shop">
       <div class="srow"><div class="pnl good"><div class="gi">${item}</div><div class="tag ${String(price).length > 3 ? "long" : ""}">${price}えん</div>${oq ? `<div class="paid"><small>もらった</small>${money(oq.M, oq.M >= 1000 ? 0.62 : 0.8)}</div>` : ""}</div>
-        <div class="pnl trayp"><div class="tl">${oq ? "おつり" : "トレー"}　<b class="tsum">0えん</b></div>${oq ? `<div class="eq"></div>` : ""}<div class="tray"></div></div></div>
-      <div class="pnl wallet"><div class="wl">${oq ? "🗃️<br>レジ" : "👛<br>おさいふ"}</div><div class="piles"></div></div>
+        <div class="pnl trayp"><div class="tl">${oq ? "おつり" : "はらう おかね"}　<b class="tsum">0えん</b></div>${oq ? `<div class="eq"></div>` : ""}<div class="tray slots"></div></div></div>
+      <div class="pnl wallet"><div class="wl">${oq ? "🗃️<br>レジ" : "👛<br>おさいふ"}</div><div class="piles"></div><button class="give" hidden>🤲 はい どうぞ</button></div>
       ${stickersHTML()}</div>`);
-    qbar(box, oq ? `<span class="pr">${price}えん</span> を <span class="pd">${oq.M}えん</span> で かったよ<small>レジの おかねを おして おつりを わたしてね</small>`
-      : `<span class="pr">${price}えん</span> です<small>おさいふの おかねを おして トレーに いれてね</small>`, speak);
-    const eqEl = box.querySelector(".eq");
+    qbar(box, oq ? `<span class="pr">${price}えん</span> を <span class="pd">${oq.M}えん</span> で かったよ<small>レジの おかねを わくに いれてね</small>`
+      : `<span class="pr">${price}えん</span> です<small>おさいふの おかねを わくに いれてね</small>`, speak);
     const trayEl = box.querySelector(".tray"), pilesEl = box.querySelector(".piles"), sumEl = box.querySelector(".tsum");
-    const nPiles = Object.keys(purse).length;
-    pilesEl.classList.toggle("lots", nPiles > 4);
-    let overs = 0, done = false;
-    const inTray = () => [...trayEl.children].reduce((a, c) => a + +c.dataset.v, 0);
-    const piles = {};
-    function paintPile(v) {
-      const n = purse[v], b = piles[v], sc = v >= 1000 ? (nPiles > 4 ? 0.52 : 0.75) : nPiles > 4 ? (v === 500 ? 0.6 : 0.68) : 0.85;
-      b.querySelector(".stack").innerHTML = Array.from({ length: Math.min(n, 4) }, (_, i) => `<span style="--i:${i}">${money(v, sc)}</span>`).join("") || `<span class="empty">${money(v, sc)}</span>`;
-      b.querySelector(".pn").textContent = `×${n}`;
-      b.classList.toggle("out", !n);
-    }
-    function paintTray() {
-      const t = inTray(), k = trayEl.children.length;
-      sumEl.textContent = `${t}えん`;
-      sumEl.classList.toggle("over", t > target);
-      // おつりは 「ねだん ＋ おつり ＝ もらった おかね」に なるまで たしていく（かぞえたし）
-      if (eqEl) eqEl.innerHTML = `<span class="pr">${price}</span> ＋ <b>${t}</b> ＝ <span class="${price + t === oq.M ? "ok" : price + t > oq.M ? "over" : ""}">${price + t}</span><small> / ${oq.M}えん</small>`;
-      trayEl.classList.toggle("many", k > 8);
-      trayEl.classList.toggle("lots", k > 14);
-    }
-    async function moved(into) {
-      paintTray();
+    const eqEl = box.querySelector(".eq"), give = box.querySelector(".give");
+    trayEl.classList.toggle("many", sp.length > 8);
+    trayEl.classList.toggle("lots", sp.length > 14);
+    pilesEl.classList.toggle("lots", kinds.length > 4);
+    // わく
+    const slots = sp.map((v) => { const d = el(`<button class="cbtn slot" data-v="${v}">${money(v, v >= 1000 ? 0.72 : 0.9)}</button>`); trayEl.appendChild(d); return d; });
+    let done = false, wrongs = 0;
+    const filled = () => slots.filter((d) => d.classList.contains("in"));
+    const inTray = () => filled().reduce((a, d) => a + +d.dataset.v, 0);
+    function paint() {
       const t = inTray();
-      if (t === target && !done) {
-        done = true;
-        Object.values(piles).forEach((b) => b.classList.remove("need"));
-        EG.sfx.correct();
-        if (oq) return correct(box, `おつりは、${jaYen(target)}！ ありがとう！`, `Your change is ${enYen(target)}. Thank you!`, overs === 0);
-        return correct(box, "ちょうど！ まいど、ありがとう！", `${enYen(price)}. Thank you!`, overs === 0);
-      }
-      if (t > target && into) {
-        overs++;
-        await ja("おおすぎるよ。トレーの お金を さわって、もどしてね。");
-        if (overs >= 2 && !done) hint();
-      } else en(word(oq ? price + t : t)); // おつりは ねだんから かぞえたす（70、80、90、100）
+      sumEl.textContent = `${t}えん`;
+      if (eqEl) eqEl.innerHTML = `<span class="pr">${price}</span> ＋ <b>${t}</b> ＝ <span class="${price + t === oq.M ? "ok" : ""}">${price + t}</span><small> / ${oq.M}えん</small>`;
+      const all = filled().length === slots.length;
+      give.hidden = !all;
+      pilesEl.hidden = all; // ぜんぶ うまったら おさいふの かわりに「はい どうぞ」
+      if (all) { give.classList.remove("ready"); void give.offsetWidth; give.classList.add("ready"); }
+      // つぎに いれる おかねを ひからせる（まちがえたら）
+      Object.values(piles).forEach((b) => b.classList.remove("need"));
+      if (wrongs && !all) { const nx = slots.find((d) => !d.classList.contains("in")); if (nx) piles[nx.dataset.v].classList.add("need"); }
     }
-    function hint() { // トレーを からにして、どの おかねを いくつ いれるか 見せる
-      [...trayEl.children].forEach((c) => { purse[c.dataset.v]++; c.remove(); });
-      Object.keys(piles).forEach(paintPile);
-      paintTray();
-      for (const [v] of need) piles[v].classList.add("need");
-      ja([...need].map(([v, n]) => `${v}円を ${n}${unitJa(v)}`).join("、") + "、いれてね。");
-    }
-    for (const v of sortDesc(Object.keys(purse).map(Number))) {
-      const b = el(`<button class="pile ${v >= 1000 ? "bl" : ""}" data-v="${v}" aria-label="${v}えん"><span class="stack"></span><b class="pn"></b></button>`);
+    // わくの おかねを さわると もどす
+    slots.forEach((d) => (d.onclick = () => { if (done || !d.classList.contains("in")) return; d.classList.remove("in"); EG.sfx.tap(); paint(); }));
+    const piles = {};
+    for (const v of kinds) {
+      const sc = v >= 1000 ? (kinds.length > 4 ? 0.52 : 0.75) : kinds.length > 4 ? (v === 500 ? 0.6 : 0.68) : 0.85;
+      const b = el(`<button class="pile ${v >= 1000 ? "bl" : ""}" data-v="${v}" aria-label="${v}えん"><span class="stack">${[0, 1, 2].map((i) => `<span style="--i:${i}">${money(v, sc)}</span>`).join("")}</span></button>`);
       piles[v] = b;
-      b.onclick = () => {
-        if (done || !purse[v]) return;
-        purse[v]--;
-        paintPile(v);
-        EG.sfx.pop(ALL.indexOf(v) + 2);
-        const c = el(`<button class="cbtn" data-v="${v}">${money(v, v >= 1000 ? 0.72 : 0.9)}</button>`);
-        c.onclick = () => {
-          if (done) return;
-          c.remove(); purse[v]++; paintPile(v);
+      b.onclick = async () => {
+        if (done) return;
+        const d = slots.find((x) => +x.dataset.v === v && !x.classList.contains("in"));
+        if (!d) { // この おかねは いらない／もう いっぱい
+          wrongs++;
           EG.sfx.tap();
-          moved(false);
-        };
-        const after = [...trayEl.children].find((x) => +x.dataset.v < v); // おおきい おかねから ならべる
-        trayEl.insertBefore(c, after || null);
-        c.classList.add("hop");
-        moved(true);
+          b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope");
+          const rest = slots.filter((x) => !x.classList.contains("in"));
+          if (!rest.length) return ja("ぜんぶ、はいったよ。はい どうぞ、を、おしてね。");
+          paint();
+          return ja(slots.some((x) => +x.dataset.v === v) ? `${v}円は、もう、いっぱいだよ。` : `${v}円の、わくは、ないよ。おなじ お金を、さがしてね。`);
+        }
+        d.classList.add("in", "hop");
+        setTimeout(() => d.classList.remove("hop"), 400);
+        EG.sfx.pop(Math.min(11, filled().length));
+        paint();
+        const t = inTray();
+        en(word(oq ? price + t : t)); // おつりは ねだんから かぞえたす
       };
       pilesEl.appendChild(b);
-      paintPile(v);
     }
-    paintTray();
+    give.onclick = () => {
+      if (done) return;
+      done = true;
+      give.hidden = true;
+      EG.sfx.correct();
+      if (oq) correct(box, `おつりは、${jaYen(target)}！ ありがとう！`, `Your change is ${enYen(target)}. Thank you!`, wrongs === 0);
+      else correct(box, "まいど、ありがとう！", `${enYen(price)}. Thank you!`, wrongs === 0);
+    };
+    paint();
+    fits.play.appendChild(box);
+    EG.wait(300).then(speak);
+  }
+
+  // ---------- ちょきんばこ（#86）：おなじ おかねの ばこに わける ----------
+  function chokin() {
+    let kinds = use.length >= 2 ? use.slice() : [1, 10];
+    kinds = EG.shuffle(kinds).slice(0, kinds.length >= 3 && qi >= 2 ? 3 : 2).sort((a, b) => a - b);
+    const coins = EG.shuffle(Array.from({ length: 6 }, (_, i) => kinds[i % kinds.length]));
+    const speak = async () => { await ja("おなじ お金の、ちょきんばこに、いれてね。"); await en("Put each coin in the same bank."); };
+    const box = el(`<div class="dz chokin"><div class="pnl ck-now"><div class="ck-left"></div><div class="ck-coin"></div></div><div class="banks"></div>${stickersHTML()}</div>`);
+    qbar(box, "おなじ おかねの ばこに いれてね", speak);
+    const banks = {};
+    for (const v of kinds) {
+      const b = el(`<button class="pnl bank" data-v="${v}"><span class="pig eg-center">🐷</span><span class="lbl">${money(v, v >= 1000 ? 0.55 : 0.7)}</span><span class="bn">0</span></button>`);
+      banks[v] = b;
+      box.querySelector(".banks").appendChild(b);
+    }
+    let k = 0, wrongs = 0, busy = false;
+    const coinEl = box.querySelector(".ck-coin"), leftEl = box.querySelector(".ck-left");
+    function showCoin() {
+      leftEl.innerHTML = coins.slice(k + 1).map((v) => money(v, v >= 1000 ? 0.34 : 0.42)).join("");
+      coinEl.innerHTML = money(coins[k], coins[k] >= 1000 ? 1.5 : 2);
+      coinEl.classList.remove("in"); void coinEl.offsetWidth; coinEl.classList.add("in");
+      Object.values(banks).forEach((b) => b.classList.remove("need"));
+    }
+    for (const v of kinds) banks[v].onclick = async () => {
+      if (busy || k >= coins.length) return;
+      const c = coins[k];
+      if (c !== v) {
+        wrongs++;
+        EG.sfx.tap();
+        banks[v].classList.remove("nope"); void banks[v].offsetWidth; banks[v].classList.add("nope");
+        banks[c].classList.add("need");
+        return ja(`これは、${c}円だよ。${c}円の、ばこは、どれかな？`);
+      }
+      busy = true;
+      coinEl.classList.add("drop");
+      EG.sfx.pop(k);
+      const bn = banks[v].querySelector(".bn");
+      bn.textContent = +bn.textContent + 1;
+      banks[v].classList.remove("got"); void banks[v].offsetWidth; banks[v].classList.add("got");
+      en(enYen(v));
+      await EG.wait(450);
+      k++;
+      busy = false;
+      if (k < coins.length) showCoin();
+      else { coinEl.innerHTML = ""; leftEl.innerHTML = ""; correct(box, "ぜんぶ、はいったね！", "All done!", wrongs === 0); }
+    };
+    showCoin();
     fits.play.appendChild(box);
     EG.wait(300).then(speak);
   }
