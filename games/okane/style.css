@@ -20,11 +20,12 @@ svg.coin { display: block; pointer-events: none; }
 .medals { flex: none; background: #fff3b0; border-radius: 22px; padding: 6px 22px; font-size: 30px; font-weight: 900; box-shadow: var(--shadow); }
 .medals.zero { opacity: .45; }
 .menu3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
-.menu3.five { grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.menu3.five .mcard { grid-column: span 2; gap: 4px; }
-.menu3.five .mcard:nth-child(n+4) { grid-column: span 3; }
-.menu3.five .mcard .em { font-size: 64px; }
-.menu3.five .mcard .t { font-size: 30px; }
+.menu3.seven { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.menu3.seven .mcard { grid-column: span 3; gap: 2px; padding: 6px; }
+.menu3.seven .mcard:nth-child(n+5) { grid-column: span 4; }
+.menu3.seven .mcard .em { font-size: 60px; }
+.menu3.seven .mcard .t { font-size: 26px; }
+.menu3.seven .mcard .s { font-size: 17px; }
 .mcard { border-radius: 32px; box-shadow: var(--shadow); color: #fff; background: var(--mc); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 10px; }
 .mcard:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(59, 47, 42, .15); }
 .mcard .em { font-size: 96px; line-height: 1; }
@@ -35,10 +36,12 @@ svg.coin { display: block; pointer-events: none; }
   .medals { align-self: center; }
   .uses .ul { flex-wrap: wrap; justify-content: center; }
   .uses .ul button { flex: 0 0 calc(20% - 4px); }
-  .menu3, .menu3.five { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 14px; }
-  .menu3.five { grid-template-rows: repeat(5, minmax(0, 1fr)); }
-  .menu3.five .mcard, .menu3.five .mcard:nth-child(n+4) { grid-column: auto; gap: 24px; }
-  .menu3.five .mcard .em { font-size: 60px; }
+  .menu3 { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 14px; }
+  .menu3.seven { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(4, minmax(0, 1fr)); gap: 12px; }
+  .menu3.seven .mcard, .menu3.seven .mcard:nth-child(n+5) { grid-column: auto; flex-direction: column; gap: 2px; padding: 6px; text-align: center; justify-content: center; }
+  .menu3.seven .mcard:last-child { grid-column: 1 / -1; }
+  .menu3.seven .mcard .em { font-size: 54px; }
+  .menu3.seven .mcard .t { font-size: 28px; }
   .mcard { flex-direction: row; gap: 28px; justify-content: flex-start; padding: 10px 40px; text-align: left; }
   .mcard .t { font-size: 36px; }
   .mcard .s { font-size: 22px; }
@@ -179,4 +182,50 @@ svg.coin { display: block; pointer-events: none; }
   .banks { height: 300px; flex-direction: column; gap: 12px; }
   .bank .pig { font-size: 72px; }
   .give { min-height: 88px; font-size: 30px; }
+}
+
+/* ---- あそびば（#88） ---- */
+.good .anm { font-size: 22px; font-weight: 900; color: var(--ink); text-align: center; }
+.good .gi.ride { animation: ok-ride 1s ease-in-out; }
+@keyframes ok-ride { 25% { transform: translateX(-18px) rotate(-10deg); } 50% { transform: translateY(-20px) scale(1.15); } 75% { transform: translateX(18px) rotate(10deg); } }
+.ans.rides .eg-btn { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.ans.rides .re { font-size: 64px; line-height: 1; }
+.ans.rides .rp { font-size: 34px; }
+.dz.pick .ans.rides { height: 130px; }
+/* ---- じどうはんばいき（#88） ---- */
+.qbar .tgte { font-size: 1.3em; }
+.jrow { flex: 1; min-height: 0; display: flex; gap: 14px; }
+.machine { flex: 1; min-width: 0; background: linear-gradient(#ff9a57, #ff7a1a); display: flex; flex-direction: column; gap: 8px; padding: 12px 16px; }
+.shelf { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; background: #fff7ee; border-radius: 18px; padding: 8px; }
+.drink { position: relative; border-radius: 16px; background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-shadow: 0 3px 0 rgba(0,0,0,.08); min-height: 88px; }
+.drink .de { font-size: 62px; line-height: 1; }
+.drink .dp { font-size: 24px; font-weight: 900; }
+.drink .lamp { width: 44px; height: 16px; border-radius: 8px; background: #ddd; }
+.drink.lit .lamp { background: #2ecc71; box-shadow: 0 0 10px #2ecc71; }
+.drink.tgt { outline: 4px dashed #ff7a1a; outline-offset: -4px; }
+.drink.tgt.lit { animation: ok-glow 1s ease-in-out infinite; }
+.drink.nope { animation: eg-shake .4s; }
+.mlow { flex: none; display: flex; align-items: center; gap: 12px; }
+.disp { flex: 1; background: #233; color: #7dffb0; border-radius: 12px; padding: 8px 14px; font-size: 22px; font-weight: 900; font-family: ui-monospace, monospace; }
+.disp b { font-size: 34px; }
+.slot-in { flex: none; width: 88px; text-align: center; font-size: 16px; font-weight: 900; color: #fff; line-height: 1.1; }
+.slot-in.eat { animation: eg-bump .3s; }
+.ret { flex: none; min-height: 60px; min-width: 120px; border-radius: 16px; background: #fff; font-size: 22px; font-weight: 900; }
+.outs { flex: none; height: 92px; display: flex; gap: 12px; }
+.out { flex: 1; background: #3b2f2a; border-radius: 14px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.out .fall { font-size: 64px; animation: ok-fall .5s ease-in; }
+@keyframes ok-fall { from { transform: translateY(-80px); } 80% { transform: translateY(6px); } }
+.chg { flex: none; width: 240px; overflow: hidden; background: #fff7ee; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+.chg small { font-size: 16px; font-weight: 900; color: var(--ink-soft); }
+.chgc { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 2px; max-height: 70px; }
+.clink { animation: eg-pop .35s; }
+.wallet.jw { height: auto; width: 200px; flex-direction: column; justify-content: center; padding: 10px; }
+.wallet.jw .piles { flex: none; flex-direction: column; gap: 12px; }
+.wallet.jw .pile { min-width: 0; width: 170px; }
+@media (max-aspect-ratio: 5/4) {
+  .jrow { flex-direction: column; }
+  .wallet.jw { width: auto; height: 140px; flex-direction: row; }
+  .wallet.jw .piles { flex: 1; flex-direction: row; }
+  .shelf { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .drink .de { font-size: 70px; }
 }

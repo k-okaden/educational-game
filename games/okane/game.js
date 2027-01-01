@@ -129,12 +129,14 @@
     { id: "count", em: "💴", t: "いくら かな？", s: "かぞえて えらぶ", c: "#4f8ff7" },
     { id: "shop", em: "🏪", t: "おみせやさん", s: "おかねを はらおう", c: "#ff6fa5" },
     { id: "otsuri", em: "💁", t: "おつり", s: "おつりを わたそう", c: "#2ecc71" },
+    { id: "jihanki", em: "🥤", t: "じどうはんばいき", s: "のみものを かおう", c: "#ff8a3d" },
+    { id: "asobi", em: "🎠", t: "あそびば", s: "いくらで あそべる？", c: "#00b8d4" },
   ];
   function showMenu() {
     show("menu");
     setTitle("おかね");
     const S = load(), use = useOf(S);
-    const box = el(`<div class="dz col"><div class="mtop"><div class="pnl uses"><b>つかう おかねを えらんでね</b><span class="ul">${ALL.map((v) => `<button class="${use.includes(v) ? "on" : ""}" data-v="${v}" aria-label="${v}えん">${money(v, v >= 1000 ? 0.4 : 0.6)}<i class="ck eg-center">✔</i></button>`).join("")}</span></div><div class="medals ${S.medals ? "" : "zero"}">👑 <b>${S.medals}</b></div></div><div class="menu3 five"></div></div>`);
+    const box = el(`<div class="dz col"><div class="mtop"><div class="pnl uses"><b>つかう おかねを えらんでね</b><span class="ul">${ALL.map((v) => `<button class="${use.includes(v) ? "on" : ""}" data-v="${v}" aria-label="${v}えん">${money(v, v >= 1000 ? 0.4 : 0.6)}<i class="ck eg-center">✔</i></button>`).join("")}</span></div><div class="medals ${S.medals ? "" : "zero"}">👑 <b>${S.medals}</b></div></div><div class="menu3 seven"></div></div>`);
     // おして えらぶ（#84）。1つは のこす
     box.querySelectorAll(".ul button").forEach((b) => (b.onclick = () => {
       const v = +b.dataset.v, S2 = load(), u = useOf(S2);
@@ -167,7 +169,7 @@
     fits.play.innerHTML = "";
     if (mode === "learn") return learn();
     if (qi >= ROUND) return medal();
-    ({ count, chokin, shop, otsuri: () => shop(true) })[mode]();
+    ({ count, chokin, shop, otsuri: () => shop(true), jihanki, asobi })[mode]();
   }
   const stickersHTML = () => `<div class="pnl stickers">${Array.from({ length: ROUND }, (_, i) => `<span class="${i < qi ? "on" : ""}">${i < qi ? "⭐" : "☆"}</span>`).join("")}</div>`;
   function qbar(box, qHtml, speak) {
@@ -340,24 +342,26 @@
    * おかねを おすと おなじ おかねの わくが 1つ うまって かぞえる。わくより おおくは はいらない（てきとうに おしても すすまない）。
    * ぜんぶ うまったら「はい どうぞ」で わたす。
    */
-  function shop(isChange) {
+  function shop(isChange, aq) {
     const oq = isChange ? otsuriQ() : null;
-    const gc = oq ? oq.coins : pickCoins(), target = sum(gc), price = oq ? oq.M - target : target;
-    const item = EG.shuffle((price >= 1000 ? BIG_GOODS : GOODS).slice())[0];
-    const pu = oq ? oq.small : use;
+    const gc = aq ? many(100, aq.price / 100) : oq ? oq.coins : pickCoins(), target = sum(gc), price = oq ? oq.M - target : target;
+    const item = aq ? aq.a.em : EG.shuffle((price >= 1000 ? BIG_GOODS : GOODS).slice())[0];
+    const pu = aq ? [100] : oq ? oq.small : use;
     let sp = split(target, pu);
     if (sum(sp) !== target) sp = gc;
     sp = sortDesc(sp);
     const kinds = sortDesc([...new Set(pu)]);
-    const speak = oq
+    const speak = aq
+      ? async () => { await ja(aq.say); await en(`It's ${enYen(price)}.`); }
+      : oq
       ? async () => { await ja(`${jaYen(price)}の ものを、${jaYen(oq.M)}で、かったよ。おつりを、わたしてね。`); await en(`It's ${enYen(price)}. I paid ${enYen(oq.M)}.`); }
       : async () => { await ja(`${jaYen(price)}です。おさいふの お金を、わくに、いれてね。`); await en(`It's ${enYen(price)}.`); };
     const box = el(`<div class="dz shop">
-      <div class="srow"><div class="pnl good"><div class="gi">${item}</div><div class="tag ${String(price).length > 3 ? "long" : ""}">${price}えん</div>${oq ? `<div class="paid"><small>もらった</small>${money(oq.M, oq.M >= 1000 ? 0.62 : 0.8)}</div>` : ""}</div>
+      <div class="srow"><div class="pnl good"><div class="gi">${item}</div>${aq ? `<div class="anm">${aq.a.name}${aq.times > 1 ? ` ×${aq.times}かい` : ""}</div>` : ""}<div class="tag ${String(price).length > 3 ? "long" : ""}">${price}えん</div>${oq ? `<div class="paid"><small>もらった</small>${money(oq.M, oq.M >= 1000 ? 0.62 : 0.8)}</div>` : ""}</div>
         <div class="pnl trayp"><div class="tl">${oq ? "おつり" : "はらう おかね"}　<b class="tsum">0えん</b></div>${oq ? `<div class="eq"></div>` : ""}<div class="tray slots"></div></div></div>
       <div class="pnl wallet"><div class="wl">${oq ? "🗃️<br>レジ" : "👛<br>おさいふ"}</div><div class="piles"></div><button class="give" hidden>🤲 はい どうぞ</button></div>
       ${stickersHTML()}</div>`);
-    qbar(box, oq ? `<span class="pr">${price}えん</span> を <span class="pd">${oq.M}えん</span> で かったよ<small>レジの おかねを わくに いれてね</small>`
+    qbar(box, aq ? `${aq.html}<small>100えんだまを わくに いれてね</small>` : oq ? `<span class="pr">${price}えん</span> を <span class="pd">${oq.M}えん</span> で かったよ<small>レジの おかねを わくに いれてね</small>`
       : `<span class="pr">${price}えん</span> です<small>おさいふの おかねを わくに いれてね</small>`, speak);
     const trayEl = box.querySelector(".tray"), pilesEl = box.querySelector(".piles"), sumEl = box.querySelector(".tsum");
     const eqEl = box.querySelector(".eq"), give = box.querySelector(".give");
@@ -415,9 +419,122 @@
       give.hidden = true;
       EG.sfx.correct();
       if (oq) correct(box, `おつりは、${jaYen(target)}！ ありがとう！`, `Your change is ${enYen(target)}. Thank you!`, wrongs === 0);
+      else if (aq) asobiDone(box, aq, wrongs === 0);
       else correct(box, "まいど、ありがとう！", `${enYen(price)}. Thank you!`, wrongs === 0);
     };
     paint();
+    fits.play.appendChild(box);
+    EG.wait(300).then(speak);
+  }
+
+  // ---------- じどうはんばいき（#88）：100えん と 10えん を いれて かう。おおく いれたら おつりが でる ----------
+  const DRINKS = [
+    { em: "🍵", name: "おちゃ", ja: "お茶" }, { em: "🧃", name: "ジュース", ja: "ジュース" }, { em: "🥛", name: "ぎゅうにゅう", ja: "牛乳" },
+    { em: "💧", name: "おみず", ja: "お水" }, { em: "🧋", name: "ミルクティー", ja: "ミルクティー" }, { em: "☕", name: "ココア", ja: "ココア" },
+  ];
+  function jihanki() {
+    const ds = EG.shuffle(DRINKS.slice()).slice(0, 4);
+    const prices = EG.shuffle([100, 110, 120, 130, 150, 160, 80, 90]).slice(0, 4);
+    const ti = R(0, 3), tgt = ds[ti], price = prices[ti];
+    const purse = { 100: 2, 10: 9 }; // どの ねだんも ちょうどでも はらえる
+    let ins = 0, done = false, shorts = 0;
+    const speak = async () => { await ja(`${tgt.ja}を、かってね。${jaYen(price)}だよ。`); await en(`Let's buy a drink. It's ${enYen(price)}.`); };
+    const box = el(`<div class="dz jihanki"><div class="jrow">
+      <div class="pnl machine"><div class="shelf">${ds.map((d, i) => `<button class="drink ${i === ti ? "tgt" : ""}" data-i="${i}"><span class="de">${d.em}</span><span class="dp">${prices[i]}えん</span><i class="lamp"></i></button>`).join("")}</div>
+        <div class="mlow"><div class="disp">いれた おかね <b>0</b>えん</div><div class="slot-in" aria-hidden="true">⬇︎<br>いれぐち</div><button class="ret">↩︎ もどす</button></div>
+        <div class="outs"><div class="out"></div><div class="chg"><small>おつり</small><span class="chgc"></span></div></div></div>
+      <div class="pnl wallet jw"><div class="wl">👛<br>おさいふ</div><div class="piles"></div></div></div>${stickersHTML()}</div>`);
+    qbar(box, `<span class="tgte">${tgt.em}</span> <span class="pr">${price}えん</span> を かおう<small>おかねを いれて、ひかった ボタンを おしてね</small>`, speak);
+    const disp = box.querySelector(".disp b"), out = box.querySelector(".out"), chg = box.querySelector(".chgc"), pilesEl = box.querySelector(".piles");
+    const piles = {};
+    function paint() {
+      disp.textContent = ins;
+      box.querySelectorAll(".drink").forEach((b) => b.classList.toggle("lit", prices[+b.dataset.i] <= ins));
+      for (const v of [100, 10]) { piles[v].querySelector(".pn").textContent = `×${purse[v]}`; piles[v].classList.toggle("out", !purse[v]); }
+    }
+    for (const v of [100, 10]) {
+      const b = el(`<button class="pile" data-v="${v}"><span class="stack">${[0, 1, 2].map((i) => `<span style="--i:${i}">${money(v, 0.8)}</span>`).join("")}</span><b class="pn"></b></button>`);
+      piles[v] = b;
+      b.onclick = () => {
+        if (done || !purse[v]) return;
+        purse[v]--; ins += v;
+        EG.sfx.pop(v === 100 ? 6 : 3);
+        const sl = box.querySelector(".slot-in"); sl.classList.remove("eat"); void sl.offsetWidth; sl.classList.add("eat");
+        paint();
+        en(word(ins));
+        if (ins >= price && ins - v < price) EG.wait(500).then(() => !done && ja(`${tgt.ja}の、ボタンが、ひかったよ！`));
+      };
+      pilesEl.appendChild(b);
+    }
+    box.querySelector(".ret").onclick = () => { // いれた おかねを ぜんぶ もどす
+      if (done || !ins) return;
+      EG.sfx.tap();
+      split(ins, [100, 10]).forEach((v) => purse[v]++);
+      ins = 0; paint(); ja("お金を、もどしたよ。");
+    };
+    box.querySelectorAll(".drink").forEach((b) => (b.onclick = async () => {
+      if (done) return;
+      const i = +b.dataset.i;
+      if (i !== ti) { EG.sfx.tap(); b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); return ja(`それは、${ds[i].ja}だよ。${tgt.ja}は、どれかな？`); }
+      if (ins < price) {
+        shorts++;
+        EG.sfx.tap(); b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope");
+        return ja(`あと、${jaYen(price - ins)}、たりないよ。`);
+      }
+      done = true;
+      out.innerHTML = `<span class="fall">${tgt.em}</span>`;
+      EG.sfx.pop(0); EG.sfx.pop(9);
+      const c = ins - price;
+      await EG.wait(600);
+      if (c > 0) {
+        chg.innerHTML = split(c, [100, 50, 10]).map((v) => `<span class="clink">${money(v, 0.42)}</span>`).join(""); // ほんものの じどうはんばいきと おなじく 50えんも でる
+        EG.sfx.pop(10);
+        await ja(`ガコン！ おつりは、${jaYen(c)}。`);
+        correct(box, `${tgt.ja}を、かえたね！`, `Here is your change, ${enYen(c)}.`, shorts === 0);
+      } else correct(box, `ガコン！ ちょうど！ ${tgt.ja}を、かえたね！`, "Exact!", shorts === 0);
+    }));
+    paint();
+    fits.play.appendChild(box);
+    EG.wait(300).then(speak);
+  }
+
+  // ---------- あそびば（#88）：あそぶには いくら いる？ ----------
+  const RIDES = [
+    { em: "🎁", name: "ガチャガチャ", ja: "ガチャガチャ", price: 100, verb: "やる", fun: "カプセルが でたよ！" },
+    { em: "🎠", name: "メリーゴーランド", ja: "メリーゴーランド", price: 200, verb: "のる", fun: "くるくる〜！" },
+    { em: "🚂", name: "ミニ でんしゃ", ja: "ミニ電車", price: 100, verb: "のる", fun: "がたんごとん！" },
+    { em: "🏊", name: "ボール プール", ja: "ボールプール", price: 300, verb: "あそぶ", fun: "ぽよーん！" },
+    { em: "🚗", name: "ゴーカート", ja: "ゴーカート", price: 300, verb: "のる", fun: "ぶーん！" },
+    { em: "🎡", name: "かんらんしゃ", ja: "観覧車", price: 200, verb: "のる", fun: "たかーい！" },
+  ];
+  function asobi() {
+    // 3もんめから「◯えんで ちょうど あそべるのは どれ？」も まぜる
+    if (qi >= 2 && R(0, 1)) return asobiPick();
+    const a = RIDES[R(0, RIDES.length - 1)];
+    const times = a.price === 100 && R(0, 1) ? R(2, 3) : 1;
+    const price = a.price * times;
+    const html = times > 1 ? `${a.em} ${a.name}を <b>${times}かい</b> ${a.verb}には？` : `${a.em} ${a.name}は <span class="pr">${a.price}えん</span>`;
+    const say = times > 1 ? `${a.ja}は、1回 ${a.price}円。${times}回 ${a.verb === "やる" ? "やる" : "乗る"}には、100円玉が いくつ いるかな？` : `${a.ja}は、${a.price}円。100円玉を、わくに、いれてね。`;
+    shop(false, { a, times, price, html, say });
+  }
+  async function asobiDone(box, aq, clean) {
+    const g = box.querySelector(".good .gi");
+    if (g) { g.classList.remove("ride"); void g.offsetWidth; g.classList.add("ride"); }
+    await ja(aq.a.fun);
+    correct(box, aq.times > 1 ? `${aq.times}回で、${jaYen(aq.price)}だね！` : `${jaYen(aq.price)}で、あそべたね！`, `${enYen(aq.price)}.`, clean);
+  }
+  function asobiPick() {
+    const budget = [100, 200, 300][R(0, 2)];
+    const opts = [100, 200, 300].map((p) => EG.shuffle(RIDES.filter((r) => r.price === p))[0]);
+    const ans = opts.find((r) => r.price === budget);
+    const speak = async () => { await ja(`${jaYen(budget)}、もっているよ。ちょうど、あそべるのは、どれかな？`); await en(`You have ${enYen(budget)}.`); };
+    const box = el(`<div class="dz pick"><div class="pnl cpnl"><div class="tray">${many(100, budget / 100).map((v) => `<span class="cbtn">${money(v, 1.3)}</span>`).join("")}</div><div class="sum">${budget}えん</div></div><div class="ans n3 rides"></div>${stickersHTML()}</div>`);
+    qbar(box, `<span class="pr">${budget}えん</span> で ちょうど あそべるのは どれ？`, speak);
+    EG.renderChoices(box.querySelector(".ans"), EG.shuffle(opts.map((r) => r.name)), ans.name, {
+      label: (n) => { const r = RIDES.find((x) => x.name === n); return `<span class="re">${r.em}</span><span class="rp">${r.price}えん</span>`; },
+      onCorrect: (v, b, { firstTry }) => correct(box, `${ans.ja}は、${jaYen(ans.price)}。ぴったりだね！`, `${enYen(ans.price)}!`, firstTry),
+      guide: async () => { await ja("100円玉を、かぞえてみよう。ねだんと、おなじかな？"); },
+    });
     fits.play.appendChild(box);
     EG.wait(300).then(speak);
   }
