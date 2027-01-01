@@ -108,7 +108,7 @@
   }
   const save = (s) => EG.save.set(GAME_ID, s);
   /** いま つかう おかね（えらんで いなければ なれぐあいで きまる） */
-  const useOf = (S) => (S.use && S.use.length ? ALL.filter((v) => S.use.includes(v)) : STAGES[stageOf(S.xp)].use.slice());
+  const useOf = (S) => (S.use && S.use.length ? ALL.filter((v) => S.use.includes(v)) : ALL.slice()); // はじめは ぜんぶ（#85）
 
   // ---- 画面の きりかえ ----
   let screen = "menu";
@@ -127,12 +127,13 @@
     { id: "learn", em: "🪙", t: "おかねを しろう", s: "さわると よむよ", c: "#f2a900" },
     { id: "count", em: "💴", t: "いくら かな？", s: "かぞえて えらぶ", c: "#4f8ff7" },
     { id: "shop", em: "🏪", t: "おみせやさん", s: "おかねを はらおう", c: "#ff6fa5" },
+    { id: "otsuri", em: "💁", t: "おつり", s: "おつりを わたそう", c: "#2ecc71" },
   ];
   function showMenu() {
     show("menu");
     setTitle("おかね");
     const S = load(), use = useOf(S);
-    const box = el(`<div class="dz col"><div class="mtop"><div class="pnl uses"><b>つかう おかねを えらんでね</b><span class="ul">${ALL.map((v) => `<button class="${use.includes(v) ? "on" : ""}" data-v="${v}" aria-label="${v}えん">${money(v, v >= 1000 ? 0.4 : 0.6)}<i class="ck eg-center">✔</i></button>`).join("")}</span></div><div class="medals ${S.medals ? "" : "zero"}">👑 <b>${S.medals}</b></div></div><div class="menu3"></div></div>`);
+    const box = el(`<div class="dz col"><div class="mtop"><div class="pnl uses"><b>つかう おかねを えらんでね</b><span class="ul">${ALL.map((v) => `<button class="${use.includes(v) ? "on" : ""}" data-v="${v}" aria-label="${v}えん">${money(v, v >= 1000 ? 0.4 : 0.6)}<i class="ck eg-center">✔</i></button>`).join("")}</span></div><div class="medals ${S.medals ? "" : "zero"}">👑 <b>${S.medals}</b></div></div><div class="menu3 four"></div></div>`);
     // おして えらぶ（#84）。1つは のこす
     box.querySelectorAll(".ul button").forEach((b) => (b.onclick = () => {
       const v = +b.dataset.v, S2 = load(), u = useOf(S2);
@@ -165,7 +166,7 @@
     fits.play.innerHTML = "";
     if (mode === "learn") return learn();
     if (qi >= ROUND) return medal();
-    ({ count, shop })[mode]();
+    ({ count, shop, otsuri: () => shop(true) })[mode]();
   }
   const stickersHTML = () => `<div class="pnl stickers">${Array.from({ length: ROUND }, (_, i) => `<span class="${i < qi ? "on" : ""}">${i < qi ? "⭐" : "☆"}</span>`).join("")}</div>`;
   function qbar(box, qHtml, speak) {
@@ -320,23 +321,42 @@
   // ---------- ③ おみせやさん ----------
   const GOODS = ["🍎", "🍌", "🍓", "🍩", "🍪", "🍭", "🍦", "🧃", "🍙", "🥐", "🧸", "🚗", "🎈", "✏️", "🦖", "🪀"];
   const BIG_GOODS = ["🚲", "🎮", "👟", "🎒", "🛴", "🧸", "🚂", "🎹"]; // 1000えん より たかい もの
-  function shop() {
-    const gc = pickCoins(), price = sum(gc);
+  /** おつりの もんだい（#85）：おきゃくさんが 1まい（1こ）で はらう。おつりは それより ちいさい おかねで */
+  function otsuriQ() {
+    const big = use.filter((v) => v >= 5 && use.some((x) => x < v));
+    const M = big.length ? big[R(0, big.length - 1)] : 10;
+    const small = use.filter((x) => x < M).length ? use.filter((x) => x < M) : [1];
+    for (let t = 0; t < 80; t++) {
+      let c = [];
+      for (const v of small) c = c.concat(many(v, R(0, Math.min(CAP[v], 3))));
+      const ch = sum(c);
+      if (c.length >= 1 && c.length <= 6 && ch > 0 && ch < M && ch !== last) { last = ch; return { M, change: ch, coins: c, small }; }
+    }
+    return { M, change: small[0], coins: [small[0]], small };
+  }
+  function shop(isChange) {
+    const oq = isChange ? otsuriQ() : null;
+    const gc = oq ? oq.coins : pickCoins(), target = sum(gc), price = oq ? oq.M - target : target;
     const item = EG.shuffle((price >= 1000 ? BIG_GOODS : GOODS).slice())[0];
     // おさいふ：ちょうど はらえる かず ＋ 1（おなじ おかねは かさねて おく。おすと 1こ トレーへ）
-    let sp = split(price, use);
-    if (sum(sp) !== price) sp = gc;
+    const pu = oq ? oq.small : use;
+    let sp = split(target, pu);
+    if (sum(sp) !== target) sp = gc;
     const need = tally(sp);
     const purse = {};
-    for (const v of use) purse[v] = (need.get(v) || 0) + 1;
-    if (use.length === 1) purse[use[0]] = Math.max(purse[use[0]] + 1, use[0] === 1 ? 10 : 0);
-    const speak = async () => { await ja(`${jaYen(price)}です。おさいふから、お金を、トレーに、いれてね。`); await en(`It's ${enYen(price)}.`); };
+    for (const v of pu) purse[v] = (need.get(v) || 0) + (oq ? 2 : 1);
+    if (pu.length === 1) purse[pu[0]] = Math.max(purse[pu[0]] + 1, pu[0] === 1 ? 10 : 0);
+    const speak = oq
+      ? async () => { await ja(`${jaYen(price)}の ものを、${jaYen(oq.M)}で、かったよ。おつりを、わたしてね。`); await en(`It's ${enYen(price)}. I paid ${enYen(oq.M)}.`); }
+      : async () => { await ja(`${jaYen(price)}です。おさいふから、お金を、トレーに、いれてね。`); await en(`It's ${enYen(price)}.`); };
     const box = el(`<div class="dz shop">
-      <div class="srow"><div class="pnl good"><div class="gi">${item}</div><div class="tag ${String(price).length > 3 ? "long" : ""}">${price}えん</div></div>
-        <div class="pnl trayp"><div class="tl">トレー　<b class="tsum">0えん</b></div><div class="tray"></div></div></div>
-      <div class="pnl wallet"><div class="wl">👛<br>おさいふ</div><div class="piles"></div></div>
+      <div class="srow"><div class="pnl good"><div class="gi">${item}</div><div class="tag ${String(price).length > 3 ? "long" : ""}">${price}えん</div>${oq ? `<div class="paid"><small>もらった</small>${money(oq.M, oq.M >= 1000 ? 0.62 : 0.8)}</div>` : ""}</div>
+        <div class="pnl trayp"><div class="tl">${oq ? "おつり" : "トレー"}　<b class="tsum">0えん</b></div>${oq ? `<div class="eq"></div>` : ""}<div class="tray"></div></div></div>
+      <div class="pnl wallet"><div class="wl">${oq ? "🗃️<br>レジ" : "👛<br>おさいふ"}</div><div class="piles"></div></div>
       ${stickersHTML()}</div>`);
-    qbar(box, `<span class="pr">${price}えん</span> です<small>おさいふの おかねを おして トレーに いれてね</small>`, speak);
+    qbar(box, oq ? `<span class="pr">${price}えん</span> を <span class="pd">${oq.M}えん</span> で かったよ<small>レジの おかねを おして おつりを わたしてね</small>`
+      : `<span class="pr">${price}えん</span> です<small>おさいふの おかねを おして トレーに いれてね</small>`, speak);
+    const eqEl = box.querySelector(".eq");
     const trayEl = box.querySelector(".tray"), pilesEl = box.querySelector(".piles"), sumEl = box.querySelector(".tsum");
     const nPiles = Object.keys(purse).length;
     pilesEl.classList.toggle("lots", nPiles > 4);
@@ -352,24 +372,27 @@
     function paintTray() {
       const t = inTray(), k = trayEl.children.length;
       sumEl.textContent = `${t}えん`;
-      sumEl.classList.toggle("over", t > price);
+      sumEl.classList.toggle("over", t > target);
+      // おつりは 「ねだん ＋ おつり ＝ もらった おかね」に なるまで たしていく（かぞえたし）
+      if (eqEl) eqEl.innerHTML = `<span class="pr">${price}</span> ＋ <b>${t}</b> ＝ <span class="${price + t === oq.M ? "ok" : price + t > oq.M ? "over" : ""}">${price + t}</span><small> / ${oq.M}えん</small>`;
       trayEl.classList.toggle("many", k > 8);
       trayEl.classList.toggle("lots", k > 14);
     }
     async function moved(into) {
       paintTray();
       const t = inTray();
-      if (t === price && !done) {
+      if (t === target && !done) {
         done = true;
         Object.values(piles).forEach((b) => b.classList.remove("need"));
         EG.sfx.correct();
+        if (oq) return correct(box, `おつりは、${jaYen(target)}！ ありがとう！`, `Your change is ${enYen(target)}. Thank you!`, overs === 0);
         return correct(box, "ちょうど！ まいど、ありがとう！", `${enYen(price)}. Thank you!`, overs === 0);
       }
-      if (t > price && into) {
+      if (t > target && into) {
         overs++;
         await ja("おおすぎるよ。トレーの お金を さわって、もどしてね。");
         if (overs >= 2 && !done) hint();
-      } else en(word(t));
+      } else en(word(oq ? price + t : t)); // おつりは ねだんから かぞえたす（70、80、90、100）
     }
     function hint() { // トレーを からにして、どの おかねを いくつ いれるか 見せる
       [...trayEl.children].forEach((c) => { purse[c.dataset.v]++; c.remove(); });
@@ -401,6 +424,7 @@
       pilesEl.appendChild(b);
       paintPile(v);
     }
+    paintTray();
     fits.play.appendChild(box);
     EG.wait(300).then(speak);
   }
