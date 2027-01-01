@@ -61,6 +61,7 @@
   const header = EG.mountHeader({
     title: "きょうは なんにち？",
     onBack: () => {
+      if (locked) { if (nudgeStamp) nudgeStamp(true); return false; } // スタンプを おすまで ぬけられない（#83）
       if (screen === "play") { showMenu(); return false; }
       if (screen === "menu") { showToday(false); return false; }
     },
@@ -142,6 +143,24 @@
   const STAMPS = ["🐶", "🐱", "🐰", "🦁", "🐼", "🦖", "🚃", "🍓", "🍰", "🌈", "⭐", "🦈"];
   const LOGIN = new URLSearchParams(location.search).has("login"); // こどもを えらんだ あとに きた（あそぶ → ゲームの いちらん）
   let pick = null;
+  // ログインスタンプ（#83）：おすまでは 🏠 を かくし、もどる（スワイプ）でも ぬけない。しばらく さわらないと 声と光で もういちど さそう
+  let locked = false, nudgeStamp = null, remindTimer = 0, lastAct = Date.now();
+  function setLock(on) {
+    locked = on;
+    const hb = header && header.querySelector(".eg-round-btn");
+    if (hb) hb.style.visibility = on ? "hidden" : "";
+    clearInterval(remindTimer);
+    if (on) remindTimer = setInterval(() => { if (locked && Date.now() - lastAct > 10000) { lastAct = Date.now(); nudgeStamp && nudgeStamp(false); } }, 1000);
+  }
+  document.addEventListener("pointerdown", () => { lastAct = Date.now(); }, true);
+  if (LOGIN) {
+    history.pushState({ egStamp: 1 }, "");
+    addEventListener("popstate", () => {
+      if (!locked) { history.back(); return; }
+      history.pushState({ egStamp: 1 }, "");
+      nudgeStamp && nudgeStamp(true);
+    });
+  }
   function showToday(first) {
     show("today");
     setTitle("きょうは なんにち？");
@@ -200,11 +219,23 @@
     };
     pal.querySelectorAll("button").forEach((b) => (b.onclick = () => { if (busy) return; EG.sfx.pop(STAMPS.indexOf(b.dataset.e)); choose(b.dataset.e); }));
     if (pick && !done) choose(pick, true);
+    setLock(LOGIN && !done);
+    nudgeStamp = async (loud) => { // いま やること（①えらぶ ／ ②ひにちを おす）を 光らせて いう
+      if (busy || load().stamps.includes(T.key)) return;
+      if (!(await EG.audioReady()) && !loud) return;
+      const target = pick ? todayCell : pal;
+      if (target) { target.classList.remove("nudge", "bounce"); void target.offsetWidth; target.classList.add(pick ? "bounce" : "nudge"); }
+      if (!pick) EG.sfx.tap();
+      await intro();
+      if (busy || load().stamps.includes(T.key)) return;
+      if (loud) await ja("スタンプを、押してから、遊ぼうね！");
+      ja(pick ? "今日の、日にちを、押してね。" : "好きなスタンプを、選んでね。");
+    };
     side.querySelector(".wdc").style.setProperty("--wc", w.c);
     side.querySelector(".say-btn").onclick = () => { EG.sfx.tap(); introPending = false; sayToday(); };
     side.querySelector("#goBtn").onclick = () => {
       EG.sfx.tap();
-      if (LOGIN) location.assign("../../index.html"); else showMenu();
+      if (LOGIN) location.replace("../../index.html"); else showMenu();
     };
     function stampToday(cell) {
       if (busy) return;
@@ -216,6 +247,7 @@
       }
       busy = true;
       introPending = false;
+      setLock(false);
       const S2 = load();
       if (S2.stamps.includes(T.key)) return;
       S2.stamps.push(T.key);
@@ -252,7 +284,7 @@
     const t = todayTexts(T);
     EG.sayPrefetch([t.ja], "ja");
     EG.sayPrefetch([t.en], "en");
-    if (!done) EG.sayPrefetch(["好きなスタンプを、選んでね。", "今日の、日にちを、押してね。"], "ja");
+    if (!done) EG.sayPrefetch(["好きなスタンプを、選んでね。", "今日の、日にちを、押してね。", "スタンプを、押してから、遊ぼうね！"], "ja");
     const stampHint = () => { if (!pick && !load().stamps.includes(T.key)) ja("好きなスタンプを、選んでね。"); };
     if (first) EG.wait(400).then(async () => {
       if (!(await EG.audioReady())) { // まだ さわっていない：ボタン いがいの ところに さわったら 読む

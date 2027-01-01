@@ -215,7 +215,9 @@
   .side:has(.stamps:not([hidden])) .card-today .big { font-size: 40px; }
   .side:has(.stamps:not([hidden])) > .btns { flex: 1.5; min-width: 0; }
 }
-.stamps.nudge { animation: eg-shake .45s; }
+.stamps.nudge { animation: eg-shake .45s 2, st-glow 1.3s ease-in-out infinite; }
+.cal .d.tapme.bounce { animation: st-bounce .5s ease-in-out 3, st-tapme 1.1s ease-in-out infinite 1.5s; }
+@keyframes st-bounce { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.25); } }
 .cal .d.tapme { animation: st-tapme 1.1s ease-in-out infinite; }
 @keyframes st-tapme { 0%, 100% { box-shadow: 0 0 0 6px rgba(255, 111, 165, .25); } 50% { box-shadow: 0 0 0 18px rgba(255, 111, 165, .5); } }
 .cal .d .st.ghost { opacity: .35; animation: st-ghost 1.1s ease-in-out infinite; }
