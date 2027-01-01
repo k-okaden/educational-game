@@ -75,6 +75,18 @@
     { use: [1000, 500, 100, 50, 10, 5, 1], gen: () => many(1000, R(1, 3)).concat(pickFrom([500, 100, 50, 10], R(2, 4))) },
     { use: [10000, 5000, 1000, 500, 100, 10, 1], gen: () => pickFrom([10000, 5000, 1000], R(1, 2)).concat(pickFrom([1000, 500, 100], R(1, 3))) },
   ];
+  // じぶんで えらんだ おかね（#84）で もんだいを つくる。おかねごとの かずの 上限
+  const CAP = { 1: 9, 5: 1, 10: 6, 50: 1, 100: 4, 500: 1, 1000: 4, 5000: 1, 10000: 2 };
+  function genFor(use) {
+    if (use.length === 1) { const v = use[0]; return many(v, R(2, v === 1 ? 10 : Math.max(2, Math.min(6, CAP[v] + 2)))); }
+    for (let t = 0; t < 50; t++) {
+      let c = [];
+      for (const v of use) c = c.concat(many(v, R(0, CAP[v])));
+      const kinds = new Set(c).size;
+      if (c.length >= 2 && c.length <= 12 && kinds >= 2) return c;
+    }
+    return use.slice(0, 4);
+  }
   const stageOf = (xp) => Math.min(STAGES.length - 1, Math.floor((xp || 0) / PER_STAGE));
   const sortDesc = (a) => a.slice().sort((x, y) => y - x);
   const sum = (a) => a.reduce((x, y) => x + y, 0);
@@ -84,15 +96,19 @@
 
   // ---- セーブ（メダル・なれぐあい）。ほかの 端末の 分も まぜる ----
   function load() {
-    const out = { medals: 0, xp: 0 };
-    for (const { d } of EG.save.all(GAME_ID)) {
+    const out = { medals: 0, xp: 0, use: null };
+    let tt = -1;
+    for (const { d, t } of EG.save.all(GAME_ID)) {
       if (!d) continue;
+      if (d.use && (t || 0) > tt) { tt = t || 0; out.use = d.use; }
       out.medals = Math.max(out.medals, d.medals || 0);
       out.xp = Math.max(out.xp, d.xp || 0);
     }
     return out;
   }
   const save = (s) => EG.save.set(GAME_ID, s);
+  /** いま つかう おかね（えらんで いなければ なれぐあいで きまる） */
+  const useOf = (S) => (S.use && S.use.length ? ALL.filter((v) => S.use.includes(v)) : STAGES[stageOf(S.xp)].use.slice());
 
   // ---- 画面の きりかえ ----
   let screen = "menu";
@@ -115,8 +131,18 @@
   function showMenu() {
     show("menu");
     setTitle("おかね");
-    const S = load(), st = STAGES[stageOf(S.xp)];
-    const box = el(`<div class="dz col"><div class="mtop"><div class="pnl uses"><b>つかう<br>おかね</b><span class="ul">${ALL.map((v) => `<i class="${st.use.includes(v) ? "on" : ""}">${money(v, v >= 1000 ? 0.36 : 0.44)}</i>`).join("")}</span></div><div class="medals ${S.medals ? "" : "zero"}">👑 <b>${S.medals}</b></div></div><div class="menu3"></div></div>`);
+    const S = load(), use = useOf(S);
+    const box = el(`<div class="dz col"><div class="mtop"><div class="pnl uses"><b>つかう おかねを えらんでね</b><span class="ul">${ALL.map((v) => `<button class="${use.includes(v) ? "on" : ""}" data-v="${v}" aria-label="${v}えん">${money(v, v >= 1000 ? 0.4 : 0.6)}<i class="ck eg-center">✔</i></button>`).join("")}</span></div><div class="medals ${S.medals ? "" : "zero"}">👑 <b>${S.medals}</b></div></div><div class="menu3"></div></div>`);
+    // おして えらぶ（#84）。1つは のこす
+    box.querySelectorAll(".ul button").forEach((b) => (b.onclick = () => {
+      const v = +b.dataset.v, S2 = load(), u = useOf(S2);
+      const i = u.indexOf(v);
+      if (i >= 0) { if (u.length === 1) { EG.sfx.tap(); ja("1つは、えらんでね。"); return; } u.splice(i, 1); } else u.push(v);
+      S2.use = ALL.filter((x) => u.includes(x)); save(S2);
+      b.classList.toggle("on", i < 0);
+      EG.sfx.pop(ALL.indexOf(v));
+      ja(i < 0 ? `${v}円を、つかうよ。` : `${v}円は、つかわない。`);
+    }));
     MODES.forEach((m) => {
       const b = el(`<button class="mcard"><span class="em">${m.em}</span><span><span class="t">${m.t}</span><span class="s">${m.s}</span></span></button>`);
       b.style.setProperty("--mc", m.c);
@@ -128,9 +154,9 @@
   }
 
   // ---------- あそびの 共通 ----------
-  let mode = null, qi = 0, runId = 0, stage = STAGES[0], last = null;
+  let mode = null, qi = 0, runId = 0, use = [1], last = null;
   function start(m) {
-    mode = m; qi = 0; runId++; last = null; stage = STAGES[stageOf(load().xp)];
+    mode = m; qi = 0; runId++; last = null; use = useOf(load());
     show("play");
     setTitle(MODES.find((x) => x.id === m).t);
     next();
@@ -155,15 +181,17 @@
     if (sl) { sl.textContent = "⭐"; sl.classList.add("on", "new"); }
     EG.stars.add(GAME_ID);
     const S = load(), before = stageOf(S.xp);
-    if (clean) { S.xp++; save(S); }
+    if (clean) S.xp++;
     const up = stageOf(S.xp) > before;
+    // じぶんで えらんでいても、なれたら あたらしい おかねを たす
+    const nv = up ? STAGES[stageOf(S.xp)].use.filter((v) => !use.includes(v)) : [];
+    if (nv.length) { use = ALL.filter((v) => use.includes(v) || nv.includes(v)); if (S.use) S.use = use.slice(); }
+    if (clean) save(S);
     await EG.wait(500);
     if (sayJa) await ja(sayJa);
     if (sayEn) await en(sayEn);
-    if (up) {
-      stage = STAGES[stageOf(S.xp)];
+    if (nv.length) {
       EG.sfx.fanfare();
-      const nv = stage.use.filter((v) => !STAGES[before].use.includes(v));
       await ja(`すごい！ つぎから、${nv.map((v) => v + "円").join("と、")}も、つかうよ！`);
     }
     qi++;
@@ -178,7 +206,7 @@
   const jaYen = (n) => `${n}円`;
   const enYen = (n) => `${word(n)} yen`;
   /** あたらしい もんだいの おかね（まえと おなじ きんがくに しない） */
-  function pickCoins() { let c; do c = sortDesc(stage.gen()); while (sum(c) === last); last = sum(c); return c; }
+  function pickCoins() { let c; do c = sortDesc(genFor(use)); while (sum(c) === last); last = sum(c); return c; }
 
   // ---------- ① おかねを しろう ----------
   function learn() {
@@ -293,16 +321,18 @@
   const GOODS = ["🍎", "🍌", "🍓", "🍩", "🍪", "🍭", "🍦", "🧃", "🍙", "🥐", "🧸", "🚗", "🎈", "✏️", "🦖", "🪀"];
   const BIG_GOODS = ["🚲", "🎮", "👟", "🎒", "🛴", "🧸", "🚂", "🎹"]; // 1000えん より たかい もの
   function shop() {
-    const price = sum(pickCoins());
+    const gc = pickCoins(), price = sum(gc);
     const item = EG.shuffle((price >= 1000 ? BIG_GOODS : GOODS).slice())[0];
     // おさいふ：ちょうど はらえる かず ＋ 1（おなじ おかねは かさねて おく。おすと 1こ トレーへ）
-    const need = tally(split(price, stage.use));
+    let sp = split(price, use);
+    if (sum(sp) !== price) sp = gc;
+    const need = tally(sp);
     const purse = {};
-    for (const v of stage.use) purse[v] = (need.get(v) || 0) + (stage.use.length === 1 ? 2 : 1);
-    if (stage.use.length === 1) purse[1] = 10;
+    for (const v of use) purse[v] = (need.get(v) || 0) + 1;
+    if (use.length === 1) purse[use[0]] = Math.max(purse[use[0]] + 1, use[0] === 1 ? 10 : 0);
     const speak = async () => { await ja(`${jaYen(price)}です。おさいふから、お金を、トレーに、いれてね。`); await en(`It's ${enYen(price)}.`); };
     const box = el(`<div class="dz shop">
-      <div class="srow"><div class="pnl good"><div class="gi">${item}</div><div class="tag">${price}えん</div></div>
+      <div class="srow"><div class="pnl good"><div class="gi">${item}</div><div class="tag ${String(price).length > 3 ? "long" : ""}">${price}えん</div></div>
         <div class="pnl trayp"><div class="tl">トレー　<b class="tsum">0えん</b></div><div class="tray"></div></div></div>
       <div class="pnl wallet"><div class="wl">👛<br>おさいふ</div><div class="piles"></div></div>
       ${stickersHTML()}</div>`);

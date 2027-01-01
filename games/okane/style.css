@@ -10,11 +10,13 @@ svg.coin { display: block; pointer-events: none; }
 
 /* ---- おかねの はじめ（つかう おかねは せいかいで ふえる、#82） ---- */
 .mtop { flex: none; display: flex; align-items: center; gap: 16px; }
-.uses { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
-.uses > b { flex: none; font-size: 20px; line-height: 1.2; color: var(--ink-soft); text-align: center; }
-.uses .ul { flex: 1; display: flex; align-items: center; justify-content: space-around; gap: 4px; }
-.uses .ul i { opacity: .2; filter: grayscale(1); }
-.uses .ul i.on { opacity: 1; filter: none; }
+.uses { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 6px 10px 8px; }
+.uses > b { font-size: 19px; color: var(--ink-soft); text-align: center; }
+.uses .ul { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.uses .ul button { position: relative; flex: 1; min-width: 0; height: 88px; border-radius: 18px; display: flex; align-items: center; justify-content: center; background: #f3efe8; opacity: .45; filter: grayscale(.9); }
+.uses .ul button.on { opacity: 1; filter: none; background: #fff3c4; box-shadow: inset 0 0 0 4px #f2a900; }
+.uses .ul .ck { position: absolute; right: 2px; top: 2px; width: 26px; height: 26px; border-radius: 50%; background: #2ecc71; color: #fff; font-size: 16px; font-style: normal; font-weight: 900; display: none; }
+.uses .ul button.on .ck { display: flex; }
 .medals { flex: none; background: #fff3b0; border-radius: 22px; padding: 6px 22px; font-size: 30px; font-weight: 900; box-shadow: var(--shadow); }
 .medals.zero { opacity: .45; }
 .menu3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
@@ -26,6 +28,8 @@ svg.coin { display: block; pointer-events: none; }
 @media (max-aspect-ratio: 5/4) {
   .mtop { flex-direction: column; align-items: stretch; }
   .medals { align-self: center; }
+  .uses .ul { flex-wrap: wrap; justify-content: center; }
+  .uses .ul button { flex: 0 0 calc(20% - 4px); }
   .menu3 { grid-template-columns: 1fr; grid-template-rows: repeat(3, minmax(0, 1fr)); }
   .mcard { flex-direction: row; gap: 28px; justify-content: flex-start; padding: 10px 40px; text-align: left; }
   .mcard .t { font-size: 36px; }
@@ -91,7 +95,8 @@ svg.coin { display: block; pointer-events: none; }
 .srow { flex: 1; min-height: 0; display: flex; gap: 16px; }
 .good { flex: none; width: 230px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
 .good .gi { font-size: 110px; line-height: 1; }
-.good .tag { background: #ffe27a; border-radius: 14px; padding: 4px 18px; font-size: 38px; font-weight: 900; transform: rotate(-3deg); }
+.good .tag.long { font-size: 26px; white-space: nowrap; padding-left: 8px; padding-right: 8px; }
+.tag { background: #ffe27a; border-radius: 14px; padding: 4px 18px; font-size: 38px; font-weight: 900; transform: rotate(-3deg); }
 .trayp { flex: 1; min-width: 0; background: #f4ece3; display: flex; flex-direction: column; padding: 8px 12px 12px; }
 .tl { flex: none; text-align: center; font-size: 24px; font-weight: 900; color: var(--ink-soft); }
 .tl b { color: var(--ink); font-size: 32px; }
