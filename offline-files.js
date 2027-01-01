@@ -154,6 +154,9 @@ self.EG_OFFLINE_FILES = [
 "games/oekaki/game.js",
 "games/oekaki/index.html",
 "games/oekaki/style.css",
+"games/okane/game.js",
+"games/okane/index.html",
+"games/okane/style.css",
 "games/origami/fold.js",
 "games/origami/game.js",
 "games/origami/index.html",
@@ -177,4 +180,4 @@ self.EG_OFFLINE_FILES = [
 "version.js",
 "games/hiragana-fishing/data/data.js"
 ];
-self.EG_OFFLINE_BYTES = 9717733;
+self.EG_OFFLINE_BYTES = 9745822;

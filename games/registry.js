@@ -89,6 +89,16 @@ window.EG_GAMES = [
     tags: ["とけい", "えいご"],
   },
   {
+    id: "okane",
+    title: "おかね",
+    sub: "おかねを かぞえよう",
+    emoji: "💴",
+    color: "#f2a900",
+    href: "games/okane/index.html",
+    category: "sansu",
+    tags: ["かず", "えいご"],
+  },
+  {
     id: "origami",
     title: "おりがみ",
     sub: "おりかたを みよう",
