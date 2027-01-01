@@ -162,6 +162,10 @@
       const r = n % 100;
       return ONES[Math.floor(n / 100)] + " hundred" + (r ? " and " + EG.numberWord(r) : "");
     }
+    if (n < 1000000) { // おかね（#82）で 1000えん より 大きい 数も よむ
+      const r = n % 1000;
+      return EG.numberWord(Math.floor(n / 1000)) + " thousand" + (r ? (r < 100 ? " and " : " ") + EG.numberWord(r) : "");
+    }
     return String(n);
   };
 

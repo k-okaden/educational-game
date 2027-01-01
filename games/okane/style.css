@@ -8,14 +8,13 @@
 .pnl { background: var(--card); border-radius: 28px; box-shadow: var(--shadow); }
 svg.coin { display: block; pointer-events: none; }
 
-/* ---- おかねの はじめ ---- */
+/* ---- おかねの はじめ（つかう おかねは せいかいで ふえる、#82） ---- */
 .mtop { flex: none; display: flex; align-items: center; gap: 16px; }
-.lvs { flex: 1; display: flex; gap: 14px; }
-.lvb { flex: 1; min-height: 96px; border-radius: 26px; background: var(--card); box-shadow: var(--shadow); display: flex; align-items: center; justify-content: center; gap: 12px; padding: 6px 14px; opacity: .6; }
-.lvb.on { opacity: 1; outline: 6px solid #f2a900; outline-offset: -6px; background: #fff7dc; }
-.lvb .lc { display: flex; gap: 4px; }
-.lvb b { display: block; font-size: 28px; white-space: nowrap; }
-.lvb small { display: block; font-size: 18px; color: var(--ink-soft); font-weight: 700; }
+.uses { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 8px 16px; }
+.uses > b { flex: none; font-size: 20px; line-height: 1.2; color: var(--ink-soft); text-align: center; }
+.uses .ul { flex: 1; display: flex; align-items: center; justify-content: space-around; gap: 4px; }
+.uses .ul i { opacity: .2; filter: grayscale(1); }
+.uses .ul i.on { opacity: 1; filter: none; }
 .medals { flex: none; background: #fff3b0; border-radius: 22px; padding: 6px 22px; font-size: 30px; font-weight: 900; box-shadow: var(--shadow); }
 .medals.zero { opacity: .45; }
 .menu3 { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
@@ -39,7 +38,7 @@ svg.coin { display: block; pointer-events: none; }
 .qbar .pr { color: #e5484d; font-size: 1.2em; }
 .qbar .qt small { display: block; font-size: 21px; color: var(--ink-soft); font-weight: 700; }
 .say-btn { flex: none; width: 88px; height: 88px; border-radius: 50%; background: #eef4ff; font-size: 40px; line-height: 1; display: flex; align-items: center; justify-content: center; }
-.stickers { flex: none; height: 76px; display: flex; align-items: center; justify-content: space-around; padding: 0 12px; }
+.stickers { flex: none; height: 70px; display: flex; align-items: center; justify-content: space-around; padding: 0 12px; }
 .stickers span { font-size: 52px; line-height: 1; color: #d9cbbf; }
 .stickers span.new { animation: ok-stick .6s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes ok-stick { from { transform: scale(2.6) rotate(-30deg); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -54,8 +53,9 @@ svg.coin { display: block; pointer-events: none; }
 /* ---- ① しろう ---- */
 .dz.learn { display: grid; grid-template-columns: 560px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 14px 20px; }
 .dz.learn .qbar { grid-column: 1 / -1; }
-.dz.learn .cpnl { display: flex; align-items: center; justify-content: center; }
-.all { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 14px; place-items: center; }
+.dz.learn .cpnl { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; }
+.bills { display: flex; gap: 10px; }
+.all { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 18px; place-items: center; }
 .dz.learn .side { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
 .dz.learn .info { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 10px; text-align: center; }
 .info.pop .big { animation: eg-bump .45s; }
@@ -97,23 +97,34 @@ svg.coin { display: block; pointer-events: none; }
 .tl b { color: var(--ink); font-size: 32px; }
 .tl b.over { color: #e5484d; }
 .trayp .tray { flex: 1; min-height: 0; align-content: center; gap: 4px 6px; }
-.brow { flex: none; display: flex; gap: 16px; align-items: stretch; }
-.wallet { flex: 1; min-width: 0; height: 130px; background: #ffe9c7; display: flex; align-items: center; gap: 14px; padding: 0 16px; }
+.wallet { flex: none; height: 128px; background: #ffe9c7; display: flex; align-items: center; gap: 14px; padding: 0 16px; }
 .wl { flex: none; font-size: 20px; font-weight: 900; text-align: center; line-height: 1.2; color: #8a5a1a; }
-.piles { flex: 1; display: flex; gap: 22px; justify-content: center; }
-.pile { position: relative; min-width: 150px; height: 112px; border-radius: 24px; background: rgba(255, 255, 255, .6); display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; }
+.piles { flex: 1; min-width: 0; display: flex; gap: 14px; justify-content: center; }
+.pile { position: relative; min-width: 140px; height: 112px; border-radius: 24px; background: rgba(255, 255, 255, .6); display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 10px; }
 .pile:active { transform: translateY(3px); }
-.pile .stack { position: relative; width: 112px; height: 100px; }
-.pile .stack span { position: absolute; left: 10px; top: calc(14px - var(--i) * 4px); }
-.pile .stack span.empty { opacity: .2; top: 7px; }
-.pile .pn { font-size: 30px; font-weight: 900; }
+.pile .stack { position: relative; width: 104px; height: 100px; }
+.pile .stack span { position: absolute; left: 6px; top: calc(14px - var(--i) * 4px); }
+.pile.bl .stack { width: 122px; }
+.pile.bl .stack span { top: calc(26px - var(--i) * 4px); }
+.pile .stack span.empty { opacity: .2; }
+.pile .pn { font-size: 28px; font-weight: 900; }
 .pile.out { opacity: .5; }
 .pile.need { outline: 6px solid #ff7a1a; animation: ok-wig 1s ease-in-out infinite; }
-.brow .stickers { width: 360px; height: 130px; }
+.piles.lots { gap: 8px; }
+.piles.lots .pile { min-width: 88px; padding: 0 6px; flex-direction: column; gap: 0; justify-content: center; }
+.piles.lots .pile .stack { width: 80px; height: 74px; }
+.piles.lots .pile.bl .stack { width: 86px; }
+.piles.lots .pile .stack span { left: 4px; top: calc(8px - var(--i) * 3px); }
+.piles.lots .pile.bl .stack span { top: calc(18px - var(--i) * 3px); }
+.piles.lots .pile .pn { font-size: 22px; line-height: 1; }
+.trayp .tray.many .cbtn { zoom: .8; }
+.trayp .tray.lots .cbtn { zoom: .65; }
 @media (max-aspect-ratio: 5/4) {
   .srow { flex-direction: column; }
   .good { width: auto; height: 190px; flex-direction: row; gap: 30px; }
-  .brow { flex-direction: column; }
   .wallet { height: 140px; }
-  .brow .stickers { width: auto; height: 80px; }
+  .piles.lots { gap: 5px; }
+  .piles.lots .pile { min-width: 0; flex: 1; padding: 0 2px; }
+  .wallet:has(.lots) { padding: 0 8px; gap: 6px; }
+  .wallet:has(.lots) .wl { font-size: 15px; }
 }
